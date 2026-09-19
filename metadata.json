@@ -1,0 +1,6 @@
+{
+  "name": "VANO-LAW",
+  "description": "Enterprise Multi-Tenant Legal Practice Management SaaS with IOLTA Trust Accounting, Conflict Checks, LEDES Billing, and Dynamic Branded Tenancy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
