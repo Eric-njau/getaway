@@ -334,7 +334,263 @@ export interface AuditLog {
 }
 
 // CRM Suite Types
-export type CRMSubTab = 'clients' | 'mailbox' | 'campaigns' | 'leads';
+export type CRMSubTab = 'clients' | 'mailbox' | 'leads';
+
+// Finance Suite Types (Sales, Transactions, Books of Account, Work In Progress, Trust Accounts, Legal KPIs)
+export type FinanceSubTab = 
+  | 'sales' 
+  | 'transactions' 
+  | 'books' 
+  | 'wip' 
+  | 'trust' 
+  | 'kpis';
+
+export interface FinanceSale {
+  id: string;
+  tenantId: string;
+  invoiceNumber: string;
+  clientName: string;
+  clientId?: string;
+  matterNumber: string;
+  matterTitle: string;
+  practiceArea: string;
+  issueDate: string;
+  dueDate: string;
+  paidDate?: string;
+  feeAmount: number;
+  disbursements: number;
+  taxAmount: number;
+  totalAmount: number;
+  paidAmount: number;
+  balanceDue: number;
+  status: 'Paid' | 'Pending' | 'Overdue' | 'Partially Paid' | 'Retainer Applied';
+  responsibleAttorney: string;
+  notes?: string;
+}
+
+export type SalesSubTab =
+  | 'quotations'
+  | 'estimates'
+  | 'invoices'
+  | 'recurring'
+  | 'credit_notes'
+  | 'payments_received'
+  | 'tax_rates';
+
+export interface FinanceTaxRate {
+  id: string;
+  tenantId: string;
+  name: string;
+  code: string;
+  rate: number;
+  type: 'Exclusive' | 'Inclusive' | 'Exempt';
+  description: string;
+  isDefault: boolean;
+  status: 'Active' | 'Inactive';
+  appliesTo: 'Services' | 'Disbursements' | 'All';
+}
+
+export interface FinanceQuotation {
+  id: string;
+  tenantId: string;
+  quotationNumber: string;
+  clientName: string;
+  matterTitle: string;
+  matterNumber?: string;
+  practiceArea: string;
+  issueDate: string;
+  expiryDate: string;
+  feeAmount: number;
+  disbursements: number;
+  totalAmount: number;
+  status: 'Draft' | 'Sent' | 'Accepted' | 'Declined' | 'Expired';
+  responsibleAttorney: string;
+  scopeOfWork: string;
+  notes?: string;
+  currency?: string;
+  isInvoiced?: boolean;
+  tags?: string[];
+}
+
+export interface FinanceEstimate {
+  id: string;
+  tenantId: string;
+  estimateNumber: string;
+  clientName: string;
+  matterTitle: string;
+  matterNumber?: string;
+  practiceArea: string;
+  createdDate: string;
+  validUntil: string;
+  estimatedHours: number;
+  hourlyRate: number;
+  feeAmount: number;
+  estimatedDisbursements: number;
+  totalAmount: number;
+  status: 'Draft' | 'Sent' | 'Approved' | 'Rejected' | 'Invoiced' | 'Expired' | 'Declined' | 'Accepted';
+  responsibleAttorney: string;
+  phases?: { phaseName: string; hours: number; amount: number }[];
+  notes?: string;
+  tags?: string[];
+  isExpired?: boolean;
+}
+
+export interface FinanceRecurringInvoice {
+  id: string;
+  tenantId: string;
+  profileNumber: string;
+  profileName: string;
+  clientName: string;
+  matterTitle: string;
+  practiceArea: string;
+  frequency: 'Weekly' | 'Monthly' | 'Quarterly' | 'Annual';
+  feeAmount: number;
+  disbursements: number;
+  totalAmount: number;
+  startDate: string;
+  nextRunDate: string;
+  lastRunDate?: string;
+  completedCycles: number;
+  totalCycles?: number;
+  status: 'Active' | 'Paused' | 'Completed' | 'Cancelled';
+  autoSendEmail: boolean;
+  paymentMethod: string;
+  responsibleAttorney: string;
+  notes?: string;
+}
+
+export interface FinanceCreditNote {
+  id: string;
+  tenantId: string;
+  creditNoteNumber: string;
+  originalInvoiceNumber: string;
+  clientName: string;
+  matterTitle: string;
+  practiceArea: string;
+  issueDate: string;
+  creditAmount: number;
+  reason: 'Courtesy Discount' | 'Disputed Billing Adjustment' | 'Court Fee Reduction' | 'Retainer Refund' | 'Goodwill Write-Down' | 'Billing Error Correction';
+  status: 'Draft' | 'Applied' | 'Refunded';
+  allocatedToInvoice: boolean;
+  approvedBy: string;
+  notes?: string;
+}
+
+export interface FinancePaymentReceived {
+  id: string;
+  tenantId: string;
+  receiptNumber: string;
+  invoiceNumber: string;
+  clientName: string;
+  matterTitle: string;
+  paymentDate: string;
+  amount: number;
+  paymentMethod: 'Wire Transfer' | 'IOLTA Trust Drawdown' | 'ACH Direct Debit' | 'Credit Card' | 'Cheque' | 'Escrow Release';
+  referenceNumber: string;
+  status: 'Cleared' | 'Processing' | 'Reconciled';
+  depositedToAccount: string;
+  recordedBy: string;
+  notes?: string;
+}
+
+export interface FinanceGeneralTransaction {
+  id: string;
+  tenantId: string;
+  date: string;
+  referenceNumber: string;
+  type: 
+    | 'TRUST_DEPOSIT' 
+    | 'TRUST_DISBURSEMENT' 
+    | 'OPERATING_INFLOW' 
+    | 'OPERATING_EXPENSE' 
+    | 'RETAINER_DRAWDOWN' 
+    | 'COURT_FEE_PAYMENT' 
+    | 'VENDOR_PAYOUT';
+  account: 'IOLTA Trust Bank' | 'Operating Cash Bank' | 'Escrow Holding' | 'Payroll & Disb';
+  clientName?: string;
+  matterNumber?: string;
+  description: string;
+  amount: number;
+  direction: 'INFLOW' | 'OUTFLOW';
+  reconciled: boolean;
+  authorizedBy: string;
+  category: string;
+}
+
+export interface ChartOfAccountItem {
+  code: string;
+  name: string;
+  type: 'Asset' | 'Liability' | 'Equity' | 'Revenue' | 'Expense';
+  debit: number;
+  credit: number;
+  balance: number;
+  description: string;
+}
+
+export interface JournalEntry {
+  id: string;
+  tenantId: string;
+  date: string;
+  referenceNumber: string;
+  narration: string;
+  postedBy: string;
+  lines: {
+    accountCode: string;
+    accountName: string;
+    debit: number;
+    credit: number;
+  }[];
+}
+
+export interface WorkInProgressItem {
+  id: string;
+  tenantId: string;
+  matterNumber: string;
+  matterTitle: string;
+  clientName: string;
+  responsibleAttorney: string;
+  practiceArea: string;
+  unbilledHours: number;
+  hourlyRate: number;
+  unbilledAmount: number;
+  unbilledDisbursements: number;
+  totalWip: number;
+  oldestUnbilledDate: string;
+  agingDays: number;
+  agingBucket: '0-30 Days' | '31-60 Days' | '61-90 Days' | '90+ Days';
+  status: 'Ready to Bill' | 'Under Review' | 'Milestone Hold';
+}
+
+export interface LegalKPIData {
+  billingRealizationRate: number;
+  collectionRealizationRate: number;
+  averageRevenuePerLawyer: number;
+  wipDays: number;
+  debtorDays: number;
+  totalLockupDays: number;
+  operatingMarginPercent: number;
+  trustComplianceScore: number;
+  monthlyTrends: {
+    month: string;
+    billed: number;
+    collected: number;
+    wip: number;
+  }[];
+  practiceAreaBreakdown: {
+    practiceArea: string;
+    revenue: number;
+    percentage: number;
+    color: string;
+  }[];
+  attorneyScorecard: {
+    name: string;
+    targetHours: number;
+    loggedHours: number;
+    billableAmount: number;
+    collectedAmount: number;
+    realizationRate: number;
+  }[];
+}
 
 export interface CRMClient {
   id: string;
@@ -356,6 +612,13 @@ export interface CRMClient {
   outstandingBalance: number;
   joinedDate: string;
   notes?: string;
+  contactsCount?: number;
+  primaryContact?: string;
+  casesCount?: number;
+  dueAmount?: number;
+  receivedAmount?: number;
+  expenseAmount?: number;
+  group?: string;
 }
 
 export interface CRMMailboxMessage {
@@ -399,17 +662,22 @@ export interface CRMLead {
   id: string;
   tenantId: string;
   name: string;
+  title?: string;
+  contactName?: string;
   company?: string;
   email: string;
   phone: string;
-  practiceArea: string;
-  estimatedValue: number;
-  source: 'Referral' | 'Website Inquiry' | 'LinkedIn' | 'Walk-in' | 'Google Ads' | 'Bar Association';
-  intakeDate: string;
-  status: 'New Inquiry' | 'Conflict Check' | 'Consultation Scheduled' | 'Proposal Sent' | 'Retained' | 'Disqualified';
-  score: 'Hot' | 'Warm' | 'Cold';
+  practiceArea?: string;
+  estimatedValue?: number;
+  tags?: string[];
+  source: 'Referral' | 'Website Inquiry' | 'LinkedIn' | 'Walk-in' | 'Google Ads' | 'Bar Association' | 'Google' | 'Twitter' | 'Just Dial' | string;
+  intakeDate?: string;
+  lastContact?: string;
+  status: 'New Inquiry' | 'Conflict Check' | 'Consultation Scheduled' | 'Proposal Sent' | 'Retained' | 'Disqualified' | 'In talks' | 'Open' | string;
+  subStatus?: string;
+  score?: 'Hot' | 'Warm' | 'Cold';
   assignedTo: string;
-  notes: string;
-  conflictCheckStatus: 'Not Run' | 'Passed' | 'Flagged';
+  notes?: string;
+  conflictCheckStatus?: 'Not Run' | 'Passed' | 'Flagged';
 }
 

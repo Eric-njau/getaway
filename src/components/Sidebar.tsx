@@ -22,7 +22,11 @@ import {
   ShieldCheck,
   Code2,
   CheckCircle2,
-  Pin
+  Pin,
+  ShoppingCart,
+  ArrowRightLeft,
+  Circle,
+  TrendingUp,
 } from 'lucide-react';
 import { Tenant, User } from '../types';
 
@@ -39,6 +43,30 @@ interface SidebarProps {
   onToggleCollapse?: () => void;
 }
 
+interface NavGrandchildItem {
+  id: string;
+  label: string;
+  tab: string;
+}
+
+interface NavChildItem {
+  id: string;
+  label: string;
+  tab?: string;
+  icon?: React.FC<{ className?: string }>;
+  hasSubmenu?: boolean;
+  children?: NavGrandchildItem[];
+}
+
+interface NavSectionItem {
+  id: string;
+  label: string;
+  icon: React.FC<{ className?: string }>;
+  tab?: string;
+  hasSubmenu?: boolean;
+  children?: NavChildItem[];
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({
   currentTenant,
   currentUser,
@@ -53,14 +81,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showTenantMenu, setShowTenantMenu] = useState(false);
-  
-  // Expanded submenus state
+
+  // Expanded submenus state - Finance and Sales open by default matching Screenshot 410
   const [expandedMenus, setExpandedMenus] = useState<Record<string, boolean>>({
-    Case_Management: true,
-    Finance: false,
-    Admin: false,
+    Case_Management: false,
     SmartDocs: false,
     CRM: false,
+    Finance: true,
+    'Finance-Sales': true,
+    'Finance-Transactions': false,
+    Admin: false,
     Reports: false,
     Law_Firm: false,
   });
@@ -72,8 +102,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }));
   };
 
-  // Primary navigation structure matching Screenshot 389
-  const navSections = [
+  // Primary navigation structure matching Screenshot 410
+  const navSections: NavSectionItem[] = [
     {
       id: 'dashboard',
       label: 'Dashboard',
@@ -82,16 +112,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'Case_Management',
-      label: 'Case Management',
+      label: 'Case_Management',
       icon: Briefcase,
       hasSubmenu: true,
-      tab: 'cases',
       children: [
-        { label: 'Cases', tab: 'cases' },
-        { label: 'Tasks', tab: 'tasks' },
-        { label: 'Calendar', tab: 'calendar' },
-        { label: 'Matters', tab: 'matters' },
-        { label: 'Conflict', tab: 'conflicts' },
+        { id: 'cases', label: 'Cases', tab: 'cases' },
+        { id: 'tasks', label: 'Tasks', tab: 'tasks' },
+        { id: 'calendar', label: 'Calendar', tab: 'calendar' },
+        { id: 'matters', label: 'Matters', tab: 'matters' },
+        { id: 'conflicts', label: 'Conflict', tab: 'conflicts' },
       ],
     },
     {
@@ -100,8 +129,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: FileText,
       hasSubmenu: true,
       children: [
-        { label: 'File Manager', tab: 'documents-files' },
-        { label: 'Templates', tab: 'documents-templates' },
+        { id: 'files', label: 'File Manager', tab: 'documents-files' },
+        { id: 'templates', label: 'Templates', tab: 'documents-templates' },
       ],
     },
     {
@@ -110,8 +139,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Users,
       hasSubmenu: true,
       children: [
-        { label: 'Client Directory', tab: 'matters' },
-        { label: 'Lead Intake', tab: 'matters' },
+        { id: 'clients', label: 'Client', tab: 'crm-clients' },
+        { id: 'leads', label: 'Leads', tab: 'crm-leads' },
+        { id: 'mailbox', label: 'Mailbox', tab: 'crm-mailbox' },
       ],
     },
     {
@@ -120,9 +150,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: DollarSign,
       hasSubmenu: true,
       children: [
-        { label: 'IOLTA Trust Ledger', tab: 'trust' },
-        { label: 'Time & LEDES Billing', tab: 'billing' },
-        { label: 'Invoice Generation', tab: 'billing' },
+        {
+          id: 'Sales',
+          label: 'Sales',
+          icon: ShoppingCart,
+          hasSubmenu: true,
+          tab: 'finance-sales',
+          children: [
+            { id: 'quotations', label: 'Quotation', tab: 'finance-sales-quotations' },
+            { id: 'estimates', label: 'Estimates', tab: 'finance-sales-estimates' },
+            { id: 'invoices', label: 'Invoice', tab: 'finance-sales-invoices' },
+            { id: 'recurring', label: 'Recurring Invoice', tab: 'finance-sales-recurring' },
+            { id: 'credit_notes', label: 'Credit Note', tab: 'finance-sales-credit_notes' },
+            { id: 'payments_received', label: 'Payments Received', tab: 'finance-sales-payments_received' },
+            { id: 'tax_rates', label: 'Tax Rates', tab: 'finance-sales-tax_rates' },
+          ],
+        },
+        {
+          id: 'Transactions',
+          label: 'Transactions',
+          icon: ArrowRightLeft,
+          hasSubmenu: true,
+          tab: 'finance-transactions',
+          children: [
+            { id: 'general', label: 'Cash & Bank Ledger', tab: 'finance-transactions' },
+            { id: 'retainers', label: 'Client Retainers', tab: 'finance-transactions' },
+            { id: 'operating', label: 'Operating Expenses', tab: 'finance-transactions' },
+            { id: 'transfers', label: 'Trust Transfers', tab: 'finance-transactions' },
+          ],
+        },
+        { id: 'books', label: 'Books of Account', tab: 'finance-books', icon: BookOpen },
+        { id: 'wip', label: 'Work in Progress', tab: 'finance-wip', icon: Clock },
+        { id: 'trust', label: 'Trust Accounts', tab: 'finance-trust', icon: Landmark },
+        { id: 'kpis', label: 'Legal KPIs', tab: 'finance-kpis', icon: TrendingUp },
       ],
     },
     {
@@ -131,8 +191,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: Shield,
       hasSubmenu: true,
       children: [
-        { label: 'Scaling Engine (Zero-Touch)', tab: 'scaling' },
-        { label: 'PostgreSQL Architecture', tab: 'code' },
+        { id: 'scaling', label: 'Scaling Engine (Zero-Touch)', tab: 'scaling' },
+        { id: 'code', label: 'PostgreSQL Architecture', tab: 'code' },
       ],
     },
     {
@@ -141,9 +201,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       icon: BarChart3,
       hasSubmenu: true,
       children: [
-        { label: 'Financial Overview', tab: 'dashboard' },
-        { label: 'Trust Audit Logs', tab: 'trust' },
-        { label: 'LEDES UTBMS Export', tab: 'billing' },
+        { id: 'overview', label: 'Financial Overview', tab: 'dashboard' },
+        { id: 'audit', label: 'Trust Audit Logs', tab: 'trust' },
+        { id: 'ledes', label: 'LEDES UTBMS Export', tab: 'billing' },
       ],
     },
     {
@@ -154,12 +214,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
     },
     {
       id: 'Law_Firm',
-      label: 'Law Firm',
+      label: 'Law_Firm',
       icon: Scale,
       hasSubmenu: true,
       children: [
-        { label: 'Firm Branding & Ethics', tab: 'settings' },
-        { label: 'Jurisdiction & Bar ID', tab: 'settings' },
+        { id: 'branding', label: 'Firm Branding & Ethics', tab: 'settings' },
+        { id: 'jurisdiction', label: 'Jurisdiction & Bar ID', tab: 'settings' },
       ],
     },
     {
@@ -171,14 +231,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   // Filter items by search query
-  const filteredSections = navSections.filter((section) => {
-    if (!searchQuery) return true;
-    const matchLabel = section.label.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchChild = section.children?.some((c) =>
-      c.label.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-    return matchLabel || matchChild;
-  });
+  const filteredSections = navSections
+    .map((section) => {
+      if (!searchQuery) return section;
+      const q = searchQuery.toLowerCase();
+      const matchLabel = section.label.toLowerCase().includes(q);
+      if (matchLabel) return section;
+
+      const filteredChildren = section.children?.filter((child) => {
+        const matchChild = child.label.toLowerCase().includes(q);
+        const matchGrandchild = child.children?.some((gc) =>
+          gc.label.toLowerCase().includes(q)
+        );
+        return matchChild || matchGrandchild;
+      });
+
+      if (filteredChildren && filteredChildren.length > 0) {
+        return { ...section, children: filteredChildren };
+      }
+      return null;
+    })
+    .filter(Boolean) as NavSectionItem[];
 
   return (
     <aside
@@ -265,7 +338,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
           const Icon = item.icon;
           const isItemActive =
             currentTab === item.tab ||
-            Boolean(item.children?.some((c) => c.tab === currentTab));
+            Boolean(
+              item.children?.some(
+                (c) =>
+                  c.tab === currentTab ||
+                  c.children?.some((gc) => gc.tab === currentTab)
+              )
+            );
           const isExpanded = expandedMenus[item.id];
 
           return (
@@ -274,20 +353,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => {
                   if (item.hasSubmenu) {
                     toggleSubmenu(item.id);
-                    if (item.tab && !item.children?.some((c) => c.tab === currentTab)) {
-                      onSelectTab(item.tab);
-                    }
                   } else if (item.tab) {
                     onSelectTab(item.tab);
                   }
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-md transition-all text-left group ${
-                  isItemActive
-                    ? 'bg-cyan-600/20 text-cyan-400 font-semibold border-l-3 border-cyan-500'
+                  isItemActive && !item.hasSubmenu
+                    ? 'bg-cyan-600/20 text-cyan-400 font-semibold border-l-2 border-cyan-400'
                     : 'text-slate-300 hover:bg-[#202230] hover:text-white'
                 }`}
               >
-                <div className="flex items-center space-x-3 truncate">
+                <div className="flex items-center space-x-2.5 truncate">
                   <Icon
                     className={`w-4 h-4 flex-shrink-0 transition-colors ${
                       isItemActive
@@ -296,36 +372,124 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   />
                   {!isCollapsed && (
-                    <span className="truncate tracking-wide">{item.label}</span>
+                    <span className="truncate tracking-wide font-medium">{item.label}</span>
                   )}
                 </div>
 
                 {!isCollapsed && item.hasSubmenu && (
-                  <ChevronDown
-                    className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                      isExpanded ? 'transform rotate-180 text-cyan-400' : ''
-                    }`}
-                  />
+                  <div className="text-slate-400">
+                    {isExpanded ? (
+                      <ChevronDown className="w-3.5 h-3.5 text-slate-300 group-hover:text-cyan-400" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-200" />
+                    )}
+                  </div>
                 )}
               </button>
 
               {/* Collapsible Submenu */}
               {!isCollapsed && item.hasSubmenu && isExpanded && item.children && (
-                <div className="pl-9 pr-2 py-1 space-y-1 bg-[#14151F]/40 rounded-md">
-                  {item.children.map((child, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => onSelectTab(child.tab)}
-                      className={`w-full text-left py-1.5 px-2 rounded-md transition-colors flex items-center space-x-2 text-[11px] ${
-                        currentTab === child.tab
-                          ? 'text-cyan-400 font-medium bg-cyan-950/30'
-                          : 'text-slate-400 hover:text-white hover:bg-[#202230]'
-                      }`}
-                    >
-                      <span className="w-1 h-1 rounded-full bg-slate-500" />
-                      <span className="truncate">{child.label}</span>
-                    </button>
-                  ))}
+                <div className="pl-4 pr-1 py-1 space-y-0.5 bg-[#14151F]/40 rounded-md">
+                  {item.children.map((child) => {
+                    const ChildIcon = child.icon;
+                    const isChildActive =
+                      currentTab === child.tab ||
+                      Boolean(child.children?.some((gc) => gc.tab === currentTab));
+                    const isChildExpanded =
+                      expandedMenus[`${item.id}-${child.id}`] ?? (child.id === 'Sales');
+
+                    if (child.hasSubmenu && child.children) {
+                      return (
+                        <div key={child.id} className="space-y-0.5">
+                          <button
+                            onClick={() => toggleSubmenu(`${item.id}-${child.id}`)}
+                            className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md transition-all text-left text-[11px] group ${
+                              isChildActive
+                                ? 'text-cyan-400 font-semibold bg-cyan-950/30'
+                                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
+                            }`}
+                          >
+                            <div className="flex items-center space-x-2 truncate">
+                              {ChildIcon && (
+                                <ChildIcon
+                                  className={`w-3.5 h-3.5 flex-shrink-0 ${
+                                    isChildActive
+                                      ? 'text-cyan-400'
+                                      : 'text-slate-400 group-hover:text-cyan-400'
+                                  }`}
+                                />
+                              )}
+                              <span className="truncate">{child.label}</span>
+                            </div>
+                            <div>
+                              {isChildExpanded ? (
+                                <ChevronDown className="w-3 h-3 text-slate-300 group-hover:text-cyan-400" />
+                              ) : (
+                                <ChevronRight className="w-3 h-3 text-slate-400 group-hover:text-slate-200" />
+                              )}
+                            </div>
+                          </button>
+
+                          {/* Level 3: Dropdown items (Quotation, Estimates, Invoice, etc.) */}
+                          {isChildExpanded && (
+                            <div className="pl-4 pr-1 py-0.5 space-y-0.5 border-l border-[#262838] ml-2 my-0.5">
+                              {child.children.map((gc) => {
+                                const isGcActive = currentTab === gc.tab;
+                                return (
+                                  <button
+                                    key={gc.id}
+                                    onClick={() => onSelectTab(gc.tab)}
+                                    className={`w-full text-left py-1.5 px-2 rounded-md transition-all flex items-center space-x-2 text-[11px] group ${
+                                      isGcActive
+                                        ? 'text-cyan-400 font-semibold bg-cyan-950/40 border-l-2 border-cyan-400'
+                                        : 'text-slate-400 hover:text-white hover:bg-[#202230]'
+                                    }`}
+                                  >
+                                    <Circle
+                                      className={`w-2 h-2 flex-shrink-0 transition-colors ${
+                                        isGcActive
+                                          ? 'text-cyan-400 fill-cyan-400/40'
+                                          : 'text-slate-500 group-hover:text-slate-300'
+                                      }`}
+                                    />
+                                    <span className="truncate">{gc.label}</span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
+
+                    // Direct Level 2 leaf item
+                    return (
+                      <button
+                        key={child.id}
+                        onClick={() => child.tab && onSelectTab(child.tab)}
+                        className={`w-full text-left py-1.5 px-2.5 rounded-md transition-all flex items-center justify-between text-[11px] group ${
+                          isChildActive
+                            ? 'text-cyan-400 font-semibold bg-cyan-950/30 border-l-2 border-cyan-400'
+                            : 'text-slate-400 hover:text-white hover:bg-[#202230]'
+                        }`}
+                      >
+                        <div className="flex items-center space-x-2 truncate">
+                          {ChildIcon ? (
+                            <ChildIcon
+                              className={`w-3.5 h-3.5 flex-shrink-0 ${
+                                isChildActive
+                                  ? 'text-cyan-400'
+                                  : 'text-slate-500 group-hover:text-slate-300'
+                              }`}
+                            />
+                          ) : (
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-500 group-hover:bg-slate-300" />
+                          )}
+                          <span className="truncate">{child.label}</span>
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>

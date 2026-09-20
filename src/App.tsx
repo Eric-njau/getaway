@@ -13,7 +13,9 @@ import { CaseManagementSuite, CaseManagementTab } from './components/CaseManagem
 import { ConflictSearchEngine } from './components/ConflictSearchEngine';
 import { TimeAndBilling } from './components/TimeAndBilling';
 import { IOLTATrustAccounting } from './components/IOLTATrustAccounting';
+import { FinanceSuite } from './components/Finance/FinanceSuite';
 import { DocumentAssembly } from './components/DocumentAssembly';
+import { CRMSuite } from './components/CRMSuite';
 import { FirmBrandingSettings } from './components/FirmBrandingSettings';
 import { CodeAndSchemaViewer } from './components/CodeAndSchemaViewer';
 import { ScalingEngineView } from './components/ScalingEngineView';
@@ -282,13 +284,57 @@ export default function App() {
             />
           )}
 
-          {currentTab === 'trust' && (
-            <IOLTATrustAccounting
+          {(currentTab.startsWith('finance') || currentTab === 'trust' || currentTab === 'billing' || currentTab === 'sales' || currentTab === 'transactions' || currentTab === 'books' || currentTab === 'wip' || currentTab === 'kpis') && (
+            <FinanceSuite
               tenant={currentTenant}
               currentUser={currentUser}
               matters={currentTenantMatters}
-              transactions={currentTenantTransactions}
-              onProcessTransaction={handleProcessTrustTransaction}
+              trustTransactions={currentTenantTransactions}
+              onProcessTrustTransaction={handleProcessTrustTransaction}
+              initialSubTab={
+                currentTab.startsWith('finance-transactions') || currentTab === 'transactions'
+                  ? 'transactions'
+                  : currentTab === 'finance-books' || currentTab === 'books'
+                  ? 'books'
+                  : currentTab === 'finance-wip' || currentTab === 'wip' || currentTab === 'billing'
+                  ? 'wip'
+                  : currentTab === 'finance-trust' || currentTab === 'trust'
+                  ? 'trust'
+                  : currentTab === 'finance-kpis' || currentTab === 'kpis'
+                  ? 'kpis'
+                  : 'sales'
+              }
+              initialSalesTab={
+                currentTab === 'finance-sales-quotations'
+                  ? 'quotations'
+                  : currentTab === 'finance-sales-estimates'
+                  ? 'estimates'
+                  : currentTab === 'finance-sales-invoices' || currentTab === 'finance-sales'
+                  ? 'invoices'
+                  : currentTab === 'finance-sales-recurring'
+                  ? 'recurring'
+                  : currentTab === 'finance-sales-credit_notes'
+                  ? 'credit_notes'
+                  : currentTab === 'finance-sales-payments_received'
+                  ? 'payments_received'
+                  : currentTab === 'finance-sales-tax_rates'
+                  ? 'tax_rates'
+                  : 'invoices'
+              }
+              onSubTabChange={(subTab) => {
+                const map: Record<string, string> = {
+                  sales: 'finance-sales',
+                  transactions: 'finance-transactions',
+                  books: 'finance-books',
+                  wip: 'finance-wip',
+                  trust: 'finance-trust',
+                  kpis: 'finance-kpis',
+                };
+                setCurrentTab(map[subTab] || 'finance-sales');
+              }}
+              onSalesTabChange={(salesTab) => {
+                setCurrentTab(`finance-sales-${salesTab}`);
+              }}
             />
           )}
 
@@ -312,13 +358,26 @@ export default function App() {
             />
           )}
 
-          {currentTab === 'billing' && (
-            <TimeAndBilling
+          {(currentTab.startsWith('crm') || currentTab === 'clients' || currentTab === 'mailbox' || currentTab === 'leads') && (
+            <CRMSuite
               tenant={currentTenant}
               currentUser={currentUser}
               matters={currentTenantMatters}
-              timeEntries={currentTenantTimeEntries}
-              onAddTimeEntry={handleAddTimeEntry}
+              initialSubTab={
+                currentTab === 'crm-mailbox' || currentTab === 'mailbox'
+                  ? 'mailbox'
+                  : currentTab === 'crm-leads' || currentTab === 'leads'
+                  ? 'leads'
+                  : 'clients'
+              }
+              onSubTabChange={(subTab) => {
+                const map: Record<string, string> = {
+                  clients: 'crm-clients',
+                  mailbox: 'crm-mailbox',
+                  leads: 'crm-leads',
+                };
+                setCurrentTab(map[subTab] || 'crm-clients');
+              }}
             />
           )}
 
