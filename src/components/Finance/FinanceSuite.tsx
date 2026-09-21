@@ -8,6 +8,7 @@ import {
   FinanceSale,
   FinanceGeneralTransaction,
   TrustTransaction,
+  TransactionsSubTab,
 } from '../../types';
 import {
   MOCK_FINANCE_SALES,
@@ -36,6 +37,8 @@ export interface FinanceSuiteProps {
   onSubTabChange?: (tab: FinanceSubTab) => void;
   initialSalesTab?: SalesSubTab;
   onSalesTabChange?: (tab: SalesSubTab) => void;
+  initialTransactionsTab?: TransactionsSubTab;
+  onTransactionsTabChange?: (tab: TransactionsSubTab) => void;
 }
 
 export const FinanceSuite: React.FC<FinanceSuiteProps> = ({
@@ -48,6 +51,8 @@ export const FinanceSuite: React.FC<FinanceSuiteProps> = ({
   onSubTabChange,
   initialSalesTab,
   onSalesTabChange,
+  initialTransactionsTab,
+  onTransactionsTabChange,
 }) => {
   const [activeSubTab, setActiveSubTab] = useState<FinanceSubTab>(initialSubTab);
 
@@ -116,6 +121,8 @@ export const FinanceSuite: React.FC<FinanceSuiteProps> = ({
           tenant={tenant}
           currentUser={currentUser}
           matters={matters}
+          initialCategory={initialTransactionsTab}
+          onCategoryChange={onTransactionsTabChange}
         />
       )}
 

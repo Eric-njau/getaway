@@ -335,6 +335,28 @@ export default function App() {
               onSalesTabChange={(salesTab) => {
                 setCurrentTab(`finance-sales-${salesTab}`);
               }}
+              initialTransactionsTab={
+                currentTab === 'finance-transactions-expense'
+                  ? 'expense'
+                  : currentTab === 'finance-transactions-deposit'
+                  ? 'deposit'
+                  : currentTab === 'finance-transactions-transfer'
+                  ? 'transfer'
+                  : currentTab === 'finance-transactions-report'
+                  ? 'report'
+                  : currentTab === 'finance-transactions-pnl_general'
+                  ? 'pnl_general'
+                  : currentTab === 'finance-transactions-pnl_summary'
+                  ? 'pnl_summary'
+                  : currentTab === 'finance-transactions-balance_sheet'
+                  ? 'balance_sheet'
+                  : currentTab === 'finance-transactions-bank_cash'
+                  ? 'bank_cash'
+                  : 'expense'
+              }
+              onTransactionsTabChange={(txTab) => {
+                setCurrentTab(`finance-transactions-${txTab}`);
+              }}
             />
           )}
 

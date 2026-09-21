@@ -345,6 +345,16 @@ export type FinanceSubTab =
   | 'trust' 
   | 'kpis';
 
+export type TransactionsSubTab = 
+  | 'expense'
+  | 'deposit'
+  | 'transfer'
+  | 'report'
+  | 'pnl_general'
+  | 'pnl_summary'
+  | 'balance_sheet'
+  | 'bank_cash';
+
 export interface FinanceSale {
   id: string;
   tenantId: string;
@@ -363,7 +373,7 @@ export interface FinanceSale {
   totalAmount: number;
   paidAmount: number;
   balanceDue: number;
-  status: 'Paid' | 'Pending' | 'Overdue' | 'Partially Paid' | 'Retainer Applied';
+  status: 'Paid' | 'Pending' | 'Overdue' | 'Partially Paid' | 'Retainer Applied' | 'Not Paid' | 'Draft';
   responsibleAttorney: string;
   notes?: string;
 }
@@ -439,6 +449,7 @@ export interface FinanceRecurringInvoice {
   id: string;
   tenantId: string;
   profileNumber: string;
+  invoiceNumber?: string;
   profileName: string;
   clientName: string;
   matterTitle: string;
@@ -447,16 +458,19 @@ export interface FinanceRecurringInvoice {
   feeAmount: number;
   disbursements: number;
   totalAmount: number;
+  dueAmount?: number;
   startDate: string;
   nextRunDate: string;
+  dueDate?: string;
   lastRunDate?: string;
   completedCycles: number;
   totalCycles?: number;
-  status: 'Active' | 'Paused' | 'Completed' | 'Cancelled';
+  status: 'Active' | 'Paused' | 'Completed' | 'Cancelled' | 'Paid' | 'Not Paid' | 'Partially Paid' | 'Pending';
   autoSendEmail: boolean;
   paymentMethod: string;
   responsibleAttorney: string;
   notes?: string;
+  tags?: string[];
 }
 
 export interface FinanceCreditNote {

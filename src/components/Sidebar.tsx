@@ -27,6 +27,7 @@ import {
   ArrowRightLeft,
   Circle,
   TrendingUp,
+  Banknote,
 } from 'lucide-react';
 import { Tenant, User } from '../types';
 
@@ -47,6 +48,7 @@ interface NavGrandchildItem {
   id: string;
   label: string;
   tab: string;
+  icon?: React.FC<{ className?: string }>;
 }
 
 interface NavChildItem {
@@ -89,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     CRM: false,
     Finance: true,
     'Finance-Sales': true,
-    'Finance-Transactions': false,
+    'Finance-Transactions': true,
     Admin: false,
     Reports: false,
     Law_Firm: false,
@@ -169,17 +171,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {
           id: 'Transactions',
           label: 'Transactions',
-          icon: ArrowRightLeft,
+          icon: Building2,
           hasSubmenu: true,
           tab: 'finance-transactions',
           children: [
-            { id: 'general', label: 'Cash & Bank Ledger', tab: 'finance-transactions' },
-            { id: 'retainers', label: 'Client Retainers', tab: 'finance-transactions' },
-            { id: 'operating', label: 'Operating Expenses', tab: 'finance-transactions' },
-            { id: 'transfers', label: 'Trust Transfers', tab: 'finance-transactions' },
+            { id: 'expense', label: 'Expense', tab: 'finance-transactions-expense', icon: Circle },
+            { id: 'deposit', label: 'Deposit', tab: 'finance-transactions-deposit', icon: Circle },
+            { id: 'transfer', label: 'Transfer', tab: 'finance-transactions-transfer', icon: Circle },
+            { id: 'report', label: 'Transactions report', tab: 'finance-transactions-report', icon: Circle },
+            { id: 'pnl_general', label: 'Profit & Loss General', tab: 'finance-transactions-pnl_general', icon: BookOpen },
+            { id: 'pnl_summary', label: 'Profit & Loss Summary', tab: 'finance-transactions-pnl_summary', icon: BookOpen },
+            { id: 'balance_sheet', label: 'Balance Sheet', tab: 'finance-transactions-balance_sheet', icon: Circle },
+            { id: 'bank_cash', label: 'Bank & Cash', tab: 'finance-transactions-bank_cash', icon: Banknote },
           ],
         },
-        { id: 'books', label: 'Books of Account', tab: 'finance-books', icon: BookOpen },
+        {
+          id: 'books',
+          label: 'Books of Account',
+          tab: 'finance-books',
+          icon: BookOpen,
+          hasSubmenu: true,
+          children: [
+            { id: 'ledgers', label: 'Ledgers', tab: 'finance-books-ledgers', icon: Circle },
+            { id: 'journals', label: 'Journals', tab: 'finance-books-journals', icon: Circle },
+            { id: 'reporting', label: 'Reporting', tab: 'finance-books-reporting', icon: Circle },
+          ],
+        },
         { id: 'wip', label: 'Work in Progress', tab: 'finance-wip', icon: Clock },
         { id: 'trust', label: 'Trust Accounts', tab: 'finance-trust', icon: Landmark },
         { id: 'kpis', label: 'Legal KPIs', tab: 'finance-kpis', icon: TrendingUp },
@@ -394,9 +411,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     const ChildIcon = child.icon;
                     const isChildActive =
                       currentTab === child.tab ||
-                      Boolean(child.children?.some((gc) => gc.tab === currentTab));
+                      Boolean(child.children?.some((gc) => gc.tab === currentTab)) ||
+                      (child.id === 'Transactions' && currentTab.startsWith('finance-transactions')) ||
+                      (child.id === 'Sales' && currentTab.startsWith('finance-sales')) ||
+                      (child.id === 'books' && currentTab.startsWith('finance-books'));
                     const isChildExpanded =
-                      expandedMenus[`${item.id}-${child.id}`] ?? (child.id === 'Sales');
+                      expandedMenus[`${item.id}-${child.id}`] ??
+                      (child.id === 'Sales' || child.id === 'Transactions' || child.id === 'books');
 
                     if (child.hasSubmenu && child.children) {
                       return (
@@ -430,25 +451,29 @@ export const Sidebar: React.FC<SidebarProps> = ({
                             </div>
                           </button>
 
-                          {/* Level 3: Dropdown items (Quotation, Estimates, Invoice, etc.) */}
+                          {/* Level 3: Dropdown items (Quotation, Estimates, Invoice, etc. / Expense, Deposit, etc.) */}
                           {isChildExpanded && (
                             <div className="pl-4 pr-1 py-0.5 space-y-0.5 border-l border-[#262838] ml-2 my-0.5">
                               {child.children.map((gc) => {
                                 const isGcActive = currentTab === gc.tab;
+                                const GcIcon = gc.icon || Circle;
+                                const isCircle = GcIcon === Circle;
                                 return (
                                   <button
                                     key={gc.id}
                                     onClick={() => onSelectTab(gc.tab)}
-                                    className={`w-full text-left py-1.5 px-2 rounded-md transition-all flex items-center space-x-2 text-[11px] group ${
+                                    className={`w-full text-left py-1.5 px-2 rounded-md transition-all flex items-center space-x-2.5 text-[11px] group ${
                                       isGcActive
                                         ? 'text-cyan-400 font-semibold bg-cyan-950/40 border-l-2 border-cyan-400'
                                         : 'text-slate-400 hover:text-white hover:bg-[#202230]'
                                     }`}
                                   >
-                                    <Circle
-                                      className={`w-2 h-2 flex-shrink-0 transition-colors ${
+                                    <GcIcon
+                                      className={`flex-shrink-0 transition-colors ${
+                                        isCircle ? 'w-2.5 h-2.5 stroke-[2]' : 'w-3.5 h-3.5'
+                                      } ${
                                         isGcActive
-                                          ? 'text-cyan-400 fill-cyan-400/40'
+                                          ? 'text-cyan-400'
                                           : 'text-slate-500 group-hover:text-slate-300'
                                       }`}
                                     />

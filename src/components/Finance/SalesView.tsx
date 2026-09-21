@@ -41,6 +41,7 @@ import {
   FinanceTaxRate,
 } from '../../types';
 import {
+  MOCK_FINANCE_SALES,
   MOCK_FINANCE_QUOTATIONS,
   MOCK_FINANCE_ESTIMATES,
   MOCK_FINANCE_RECURRING,
@@ -124,6 +125,16 @@ export const SalesView: React.FC<SalesViewProps> = ({
   };
 
   // Local state with fallbacks to rich mock data
+  const [salesList, setSalesList] = useState<FinanceSale[]>(
+    sales && sales.length > 0 ? sales : MOCK_FINANCE_SALES
+  );
+
+  useEffect(() => {
+    if (sales && sales.length > 0) {
+      setSalesList(sales);
+    }
+  }, [sales]);
+
   const [quotationsList, setQuotationsList] = useState<FinanceQuotation[]>(
     initialQuotations || MOCK_FINANCE_QUOTATIONS
   );
@@ -582,356 +593,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Dynamic Top 4 KPI Metric Cards depending on selected sales tab (for non-quotations and non-estimates tabs) */}
-      {activeTab !== 'quotations' && activeTab !== 'estimates' && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {activeTab === 'invoices' && (
-          <>
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Total Sales Billed YTD</span>
-                <DollarSign className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="text-2xl font-bold text-white font-mono mt-2">
-                ${totalSalesAmount.toLocaleString()}
-              </div>
-              <div className="text-[11px] text-emerald-400 flex items-center space-x-1 mt-1 font-medium">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>+18.4% vs previous quarter</span>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Collected Cash Receipts</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div className="text-2xl font-bold text-emerald-400 font-mono mt-2">
-                ${totalCollected.toLocaleString()}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                Collection realization: <span className="font-semibold text-white">96.8%</span>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Pending Receivables</span>
-                <Clock className="w-4 h-4 text-amber-400" />
-              </div>
-              <div className="text-2xl font-bold text-amber-400 font-mono mt-2">
-                ${totalOutstanding.toLocaleString()}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">Across active corporate clients</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Overdue Invoices</span>
-                <AlertTriangle className="w-4 h-4 text-rose-400" />
-              </div>
-              <div className="text-2xl font-bold text-rose-400 font-mono mt-2">
-                {overdueCount} Invoices
-              </div>
-              <div className="text-[11px] text-rose-400/90 mt-1 font-medium">Statutory demand notice sent</div>
-            </div>
-          </>
-        )}
-
-        {activeTab === 'recurring' && (
-          <>
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Monthly Recurring Revenue (MRR)</span>
-                <Repeat className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="text-2xl font-bold text-white font-mono mt-2">
-                ${totalRecurringMonthly.toLocaleString()}
-              </div>
-              <div className="text-[11px] text-emerald-400 flex items-center space-x-1 mt-1 font-medium">
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                <span>Steady corporate retainer base</span>
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Active Retainers</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div className="text-2xl font-bold text-emerald-400 font-mono mt-2">
-                {recurringList.filter((r) => r.status === 'Active').length} Profiles
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                {recurringList.filter((r) => r.status === 'Paused').length} Paused for review
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Total Cycles Billed</span>
-                <Clock className="w-4 h-4 text-amber-400" />
-              </div>
-              <div className="text-2xl font-bold text-amber-400 font-mono mt-2">
-                {recurringList.reduce((acc, r) => acc + r.completedCycles, 0)} Cycles
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">Auto-dispatched to client portals</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Next Scheduled Run</span>
-                <Calendar className="w-4 h-4 text-purple-400" />
-              </div>
-              <div className="text-2xl font-bold text-purple-400 font-mono mt-2">
-                Oct 1, 2026
-              </div>
-              <div className="text-[11px] text-purple-400/90 mt-1 font-medium">3 Retainers queued for run</div>
-            </div>
-          </>
-        )}
-
-        {activeTab === 'credit_notes' && (
-          <>
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Total Credit Notes Issued</span>
-                <FileMinus className="w-4 h-4 text-rose-400" />
-              </div>
-              <div className="text-2xl font-bold text-rose-400 font-mono mt-2">
-                ${totalCreditsIssued.toLocaleString()}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                Across {creditNotesList.length} fee adjustments
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Applied to Invoices</span>
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div className="text-2xl font-bold text-emerald-400 font-mono mt-2">
-                {creditNotesList.filter((c) => c.status === 'Applied').length} Applied
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">AR balances credited</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Courtesy Discounts</span>
-                <Sparkles className="w-4 h-4 text-amber-400" />
-              </div>
-              <div className="text-2xl font-bold text-amber-400 font-mono mt-2">
-                ${creditNotesList
-                  .filter((c) => c.reason === 'Courtesy Discount')
-                  .reduce((acc, c) => acc + c.creditAmount, 0)
-                  .toLocaleString()}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">Partner relationship goodwill</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Pending Approval</span>
-                <Clock className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="text-2xl font-bold text-cyan-400 font-mono mt-2">
-                {creditNotesList.filter((c) => c.status === 'Draft').length} Drafts
-              </div>
-              <div className="text-[11px] text-cyan-400/90 mt-1 font-medium">Awaiting billing partner sign-off</div>
-            </div>
-          </>
-        )}
-
-        {activeTab === 'payments_received' && (
-          <>
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Total Cash Collected</span>
-                <Wallet className="w-4 h-4 text-emerald-400" />
-              </div>
-              <div className="text-2xl font-bold text-emerald-400 font-mono mt-2">
-                ${totalPaymentsRecorded.toLocaleString()}
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">
-                Across {paymentsList.length} verified receipts
-              </div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Bank Reconciled</span>
-                <CheckCircle2 className="w-4 h-4 text-cyan-400" />
-              </div>
-              <div className="text-2xl font-bold text-cyan-400 font-mono mt-2">
-                {paymentsList.filter((p) => p.status === 'Reconciled').length} Receipts
-              </div>
-              <div className="text-[11px] text-slate-400 mt-1">Matched to JPMorgan operating account</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Trust Account Drawdowns</span>
-                <Building className="w-4 h-4 text-purple-400" />
-              </div>
-              <div className="text-2xl font-bold text-purple-400 font-mono mt-2">
-                ${paymentsList
-                  .filter((p) => p.paymentMethod === 'IOLTA Trust Drawdown')
-                  .reduce((acc, p) => acc + p.amount, 0)
-                  .toLocaleString()}
-              </div>
-              <div className="text-[11px] text-purple-400/90 mt-1 font-medium">Compliant IOLTA disbursements</div>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
-              <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                <span>Processing / In Clearing</span>
-                <Clock className="w-4 h-4 text-amber-400" />
-              </div>
-              <div className="text-2xl font-bold text-amber-400 font-mono mt-2">
-                {paymentsList.filter((p) => p.status === 'Processing').length}
-              </div>
-              <div className="text-[11px] text-amber-400/90 mt-1 font-medium">Credit card merchant settlement</div>
-            </div>
-          </>
-        )}
-      </div>
-      )}
-
-      {/* Action Toolbar (for non-quotations and non-estimates tabs) */}
-      {activeTab !== 'quotations' && activeTab !== 'estimates' && (
-        <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1">
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[200px] max-w-md">
-            <input
-              type="text"
-              placeholder={`Search ${activeTab.replace('_', ' ')} by #, client, or matter...`}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs bg-[#202230] text-white placeholder-slate-400 rounded-xl border border-[#2d3044] focus:outline-none focus:border-cyan-500 transition-colors"
-            />
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
-          </div>
-
-          {/* Status Filter */}
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#202230] text-slate-200 rounded-xl border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-          >
-            <option value="ALL">All Statuses</option>
-            {activeTab === 'invoices' && (
-              <>
-                <option value="PAID">Paid / Settled</option>
-                <option value="PENDING">Pending Payment</option>
-                <option value="OVERDUE">Overdue</option>
-              </>
-            )}
-            {activeTab === 'recurring' && (
-              <>
-                <option value="ACTIVE">Active</option>
-                <option value="PAUSED">Paused</option>
-                <option value="COMPLETED">Completed</option>
-              </>
-            )}
-            {activeTab === 'credit_notes' && (
-              <>
-                <option value="APPLIED">Applied</option>
-                <option value="DRAFT">Draft</option>
-                <option value="REFUNDED">Refunded</option>
-              </>
-            )}
-            {activeTab === 'payments_received' && (
-              <>
-                <option value="CLEARED">Cleared</option>
-                <option value="RECONCILED">Reconciled</option>
-                <option value="PROCESSING">Processing</option>
-              </>
-            )}
-          </select>
-
-          {/* Practice Area Filter (where applicable) */}
-          {activeTab !== 'payments_received' && (
-            <select
-              value={practiceFilter}
-              onChange={(e) => setPracticeFilter(e.target.value)}
-              className="px-3 py-2 text-xs bg-[#202230] text-slate-200 rounded-xl border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-            >
-              <option value="ALL">All Practice Areas</option>
-              <option value="Commercial Litigation">Commercial Litigation</option>
-              <option value="Corporate & M&A">Corporate & M&A</option>
-              <option value="Real Estate & Land">Real Estate & Land</option>
-              <option value="Intellectual Property">Intellectual Property</option>
-              <option value="Banking & Finance">Banking & Finance</option>
-            </select>
-          )}
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center space-x-2 self-end md:self-auto">
-          <button
-            onClick={handleExportCSV}
-            className="px-3 py-2 text-xs font-semibold text-slate-300 bg-[#202230] hover:text-white hover:bg-[#282b3d] rounded-xl border border-[#2d3044] transition-all flex items-center space-x-1.5"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            onClick={() => window.print()}
-            className="px-3 py-2 text-xs font-semibold text-slate-300 bg-[#202230] hover:text-white hover:bg-[#282b3d] rounded-xl border border-[#2d3044] transition-all flex items-center space-x-1.5"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print Register</span>
-          </button>
-
-          {activeTab === 'invoices' && (
-            <button
-              onClick={() => setShowNewInvoiceModal(true)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-cyan-500 hover:bg-cyan-400 rounded-xl shadow-lg shadow-cyan-500/20 transition-all flex items-center space-x-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Invoice</span>
-            </button>
-          )}
-
-          {activeTab === 'recurring' && (
-            <button
-              onClick={() => setShowNewRecurringModal(true)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-cyan-500 hover:bg-cyan-400 rounded-xl shadow-lg shadow-cyan-500/20 transition-all flex items-center space-x-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Retainer Profile</span>
-            </button>
-          )}
-
-          {activeTab === 'credit_notes' && (
-            <button
-              onClick={() => setShowNewCreditNoteModal(true)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-rose-500 hover:bg-rose-400 rounded-xl shadow-lg shadow-rose-500/20 transition-all flex items-center space-x-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Issue Credit Note</span>
-            </button>
-          )}
-
-          {activeTab === 'payments_received' && (
-            <button
-              onClick={() => {
-                setPaymentSelectedSale(null);
-                setShowPaymentModal(true);
-              }}
-              className="px-4 py-2 text-xs font-semibold text-white bg-emerald-500 hover:bg-emerald-400 rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center space-x-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Record Payment</span>
-            </button>
-          )}
-        </div>
-      </div>
-      )}
 
       {/* Render Table Corresponding to Selected Sales Sub-Tab */}
       {activeTab === 'quotations' && (
@@ -970,12 +631,19 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
       {activeTab === 'invoices' && (
         <InvoicesTable
-          sales={filteredSales}
+          sales={salesList}
           onViewInvoice={(sale) => setPreviewDoc({ isOpen: true, type: 'invoice', data: sale })}
           onOpenPaymentModal={(sale) => {
             setPaymentSelectedSale(sale);
             setShowPaymentModal(true);
           }}
+          onNewInvoice={() => setShowNewInvoiceModal(true)}
+          onDeleteInvoice={(saleId) => setSalesList((prev) => prev.filter((s) => s.id !== saleId))}
+          onUpdateStatus={(saleId, newStatus) =>
+            setSalesList((prev) =>
+              prev.map((s) => (s.id === saleId ? { ...s, status: newStatus } : s))
+            )
+          }
         />
       )}
 
@@ -985,6 +653,13 @@ export const SalesView: React.FC<SalesViewProps> = ({
           onViewProfile={(profile) => setPreviewDoc({ isOpen: true, type: 'recurring', data: profile })}
           onRunCycleNow={handleRunRecurringCycleNow}
           onToggleStatus={handleToggleRecurringStatus}
+          onNewRecurring={(newProfile) => setRecurringList((prev) => [newProfile, ...prev])}
+          onDeleteRecurring={(id) => setRecurringList((prev) => prev.filter((r) => r.id !== id))}
+          onUpdateStatus={(id, newStatus) =>
+            setRecurringList((prev) =>
+              prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r))
+            )
+          }
         />
       )}
 

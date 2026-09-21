@@ -1,29 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
-  Percent,
-  Plus,
-  Search,
-  CheckCircle2,
-  XCircle,
-  Edit2,
+  Printer,
+  FileSpreadsheet,
+  FileText,
+  FileDown,
   Trash2,
-  Star,
-  ShieldCheck,
-  Building,
-  Info,
-  Sliders,
-  FileCheck,
-  Receipt
+  Edit2,
+  X,
+  CheckCircle2,
+  LogIn,
+  LogOut,
+  MessageSquare,
+  Sparkles,
+  Save,
+  Plus
 } from 'lucide-react';
 import { FinanceTaxRate, Tenant, User as AppUser } from '../../../types';
 
+export interface TaxRateItem {
+  id: string;
+  name: string;
+  rate: number;
+}
+
 interface TaxRatesTableProps {
-  taxRates: FinanceTaxRate[];
-  onAddTaxRate: (rate: FinanceTaxRate) => void;
-  onUpdateTaxRate: (rate: FinanceTaxRate) => void;
-  onDeleteTaxRate: (id: string) => void;
-  tenant: Tenant;
-  currentUser: AppUser;
+  taxRates?: FinanceTaxRate[];
+  onAddTaxRate?: (rate: FinanceTaxRate) => void;
+  onUpdateTaxRate?: (rate: FinanceTaxRate) => void;
+  onDeleteTaxRate?: (id: string) => void;
+  tenant?: Tenant;
+  currentUser?: AppUser;
 }
 
 export const TaxRatesTable: React.FC<TaxRatesTableProps> = ({
@@ -32,514 +38,651 @@ export const TaxRatesTable: React.FC<TaxRatesTableProps> = ({
   onUpdateTaxRate,
   onDeleteTaxRate,
   tenant,
-  currentUser,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [typeFilter, setTypeFilter] = useState<string>('ALL');
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [editingRate, setEditingRate] = useState<FinanceTaxRate | null>(null);
+  // Live date and time matching Screenshot (417)
+  const [currentDateTime, setCurrentDateTime] = useState<string>('Monday 21st September - 2026, Time 12:45:57');
+  const [isClockedIn, setIsClockedIn] = useState<boolean>(true);
 
-  // Form states for Add/Edit
-  const [formData, setFormData] = useState<{
-    name: string;
-    code: string;
-    rate: string;
-    type: 'Exclusive' | 'Inclusive' | 'Exempt';
-    description: string;
-    isDefault: boolean;
-    appliesTo: 'Services' | 'Disbursements' | 'All';
-  }>({
-    name: '',
-    code: '',
-    rate: '16',
-    type: 'Exclusive',
-    description: '',
-    isDefault: false,
-    appliesTo: 'Services',
-  });
+  useEffect(() => {
+    const updateTime = () => {
+      const now = new Date();
+      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const dayName = days[now.getDay()];
+      const dayNum = now.getDate();
+      const suffix =
+        dayNum === 1 || dayNum === 21 || dayNum === 31
+          ? 'st'
+          : dayNum === 2 || dayNum === 22
+          ? 'nd'
+          : dayNum === 3 || dayNum === 23
+          ? 'rd'
+          : 'th';
+      const months = [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'
+      ];
+      const monthName = months[now.getMonth()];
+      const year = 2026;
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      setCurrentDateTime(`${dayName} ${dayNum}${suffix} ${monthName} - ${year}, Time ${hours}:${minutes}:${seconds}`);
+    };
 
-  const filteredRates = taxRates.filter((item) => {
-    const matchesSearch =
-      item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesType = typeFilter === 'ALL' || item.type === typeFilter;
-    const matchesStatus = statusFilter === 'ALL' || item.status === statusFilter;
-    return matchesSearch && matchesType && matchesStatus;
-  });
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleOpenAdd = () => {
-    setEditingRate(null);
-    setFormData({
-      name: '',
-      code: '',
-      rate: '16',
-      type: 'Exclusive',
-      description: '',
-      isDefault: false,
-      appliesTo: 'Services',
-    });
-    setShowAddModal(true);
+  // Top Tabs: "Tax Rates" vs "New Tax Rate" matching Screenshot (417)
+  const [activeTab, setActiveTab] = useState<'rates' | 'new'>('rates');
+
+  // Exact Tax Rates matching Screenshot (417): "Client tax" at 8.00%, "VAT" at 16.00%
+  const [ratesList, setRatesList] = useState<TaxRateItem[]>([
+    { id: 'tax_1', name: 'Client tax', rate: 8.0 },
+    { id: 'tax_2', name: 'VAT', rate: 16.0 },
+  ]);
+
+  // Toolbar state
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  // Modals & Notifications
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [editingRate, setEditingRate] = useState<TaxRateItem | null>(null);
+  const [showChatModal, setShowChatModal] = useState<boolean>(false);
+
+  // New Tax Rate Form State
+  const [newName, setNewName] = useState<string>('');
+  const [newRate, setNewRate] = useState<string>('');
+
+  // Assistant Chat Messages
+  const [assistantPrompt, setAssistantPrompt] = useState('');
+  const [assistantMessages, setAssistantMessages] = useState<Array<{ role: 'user' | 'assistant'; text: string }>>([
+    {
+      role: 'assistant',
+      text: 'Hello! I am your Law Firm Hub Pro ERP Assistant. You are managing Tax Rates. Client tax (8.00%) and VAT (16.00%) are active. How can I help you?',
+    },
+  ]);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleOpenEdit = (rate: FinanceTaxRate) => {
-    setEditingRate(rate);
-    setFormData({
-      name: rate.name,
-      code: rate.code,
-      rate: rate.rate.toString(),
-      type: rate.type,
-      description: rate.description,
-      isDefault: rate.isDefault,
-      appliesTo: rate.appliesTo,
-    });
-    setShowAddModal(true);
-  };
+  // Filter rates
+  const filteredRates = ratesList.filter((r) =>
+    r.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    r.rate.toFixed(2).includes(searchTerm)
+  );
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const totalPages = Math.ceil(filteredRates.length / pageSize) || 1;
+  const startIndex = (currentPage - 1) * pageSize;
+  const currentRows = filteredRates.slice(startIndex, startIndex + pageSize);
+
+  // Handle New Tax Rate Submit
+  const handleCreateTaxRate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name.trim() || !formData.code.trim()) return;
-
-    if (editingRate) {
-      const updated: FinanceTaxRate = {
-        ...editingRate,
-        name: formData.name,
-        code: formData.code,
-        rate: parseFloat(formData.rate) || 0,
-        type: formData.type,
-        description: formData.description,
-        isDefault: formData.isDefault,
-        appliesTo: formData.appliesTo,
-      };
-      onUpdateTaxRate(updated);
-    } else {
-      const newRate: FinanceTaxRate = {
-        id: `tax_${Date.now()}`,
-        tenantId: tenant.id,
-        name: formData.name,
-        code: formData.code.toUpperCase(),
-        rate: parseFloat(formData.rate) || 0,
-        type: formData.type,
-        description: formData.description,
-        isDefault: formData.isDefault,
-        status: 'Active',
-        appliesTo: formData.appliesTo,
-      };
-      onAddTaxRate(newRate);
+    if (!newName.trim()) {
+      showToast('Please enter a tax rate name.');
+      return;
     }
-    setShowAddModal(false);
-  };
 
-  const toggleDefault = (rate: FinanceTaxRate) => {
-    const updated: FinanceTaxRate = {
-      ...rate,
-      isDefault: !rate.isDefault,
+    const rateNum = parseFloat(newRate) || 0;
+    const newItem: TaxRateItem = {
+      id: `tax_${Date.now()}`,
+      name: newName.trim(),
+      rate: rateNum,
     };
-    onUpdateTaxRate(updated);
+
+    setRatesList([...ratesList, newItem]);
+
+    if (onAddTaxRate && tenant) {
+      onAddTaxRate({
+        id: newItem.id,
+        tenantId: tenant.id,
+        name: newItem.name,
+        code: newItem.name.toUpperCase().replace(/\s+/g, '_').slice(0, 8),
+        rate: newItem.rate,
+        type: 'Exclusive',
+        status: 'Active',
+        isDefault: false,
+        appliesTo: 'Services',
+        description: `${newItem.name} applied to professional legal fees.`,
+      });
+    }
+
+    setNewName('');
+    setNewRate('');
+    setActiveTab('rates');
+    showToast(`Tax rate "${newItem.name}" (${newItem.rate.toFixed(2)}%) added successfully.`);
   };
 
-  const toggleStatus = (rate: FinanceTaxRate) => {
-    const updated: FinanceTaxRate = {
-      ...rate,
-      status: rate.status === 'Active' ? 'Inactive' : 'Active',
-    };
-    onUpdateTaxRate(updated);
+  // Handle Edit Submit
+  const handleEditSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRate) return;
+
+    setRatesList((prev) =>
+      prev.map((item) => (item.id === editingRate.id ? { ...editingRate } : item))
+    );
+
+    if (onUpdateTaxRate && tenant) {
+      onUpdateTaxRate({
+        id: editingRate.id,
+        tenantId: tenant.id,
+        name: editingRate.name,
+        code: editingRate.name.toUpperCase().replace(/\s+/g, '_').slice(0, 8),
+        rate: editingRate.rate,
+        type: 'Exclusive',
+        status: 'Active',
+        isDefault: false,
+        appliesTo: 'Services',
+        description: `${editingRate.name} updated.`,
+      });
+    }
+
+    setEditingRate(null);
+    showToast(`Tax rate "${editingRate.name}" updated successfully.`);
   };
 
-  const defaultRate = taxRates.find((r) => r.isDefault && r.status === 'Active');
-  const activeCount = taxRates.filter((r) => r.status === 'Active').length;
+  // Handle Delete
+  const handleDelete = (id: string, name: string) => {
+    setRatesList((prev) => prev.filter((r) => r.id !== id));
+    if (onDeleteTaxRate) {
+      onDeleteTaxRate(id);
+    }
+    showToast(`Tax rate "${name}" deleted successfully.`);
+  };
+
+  // Export handlers
+  const handleExportCSV = () => {
+    const headers = ['Tax Rate Name', 'Tax Rate Percent'];
+    const rows = filteredRates.map((r) => [`"${r.name}"`, `"${r.rate.toFixed(2)}%"`]);
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `Tax_Rates_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    showToast('Tax rates exported to CSV.');
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-[#161722] border border-[#262838] p-4 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Default Invoice Rate</span>
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-              <Percent className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-white mt-2 font-mono">
-            {defaultRate ? `${defaultRate.rate}%` : 'None'}
-          </div>
-          <div className="text-[11px] text-cyan-400 mt-1 flex items-center space-x-1 truncate">
-            <span>{defaultRate ? defaultRate.name : 'Set a default standard rate'}</span>
-          </div>
+    <div className="space-y-3 font-sans text-slate-700">
+      {/* Toast Notification */}
+      {toastMessage && (
+        <div className="fixed top-5 right-5 z-50 px-4 py-3 bg-[#1e282c] border border-[#00c0ef] text-white text-xs rounded shadow-2xl flex items-center space-x-2 animate-fade-in">
+          <CheckCircle2 className="w-4 h-4 text-[#00c0ef]" />
+          <span>{toastMessage}</span>
         </div>
+      )}
 
-        <div className="bg-[#161722] border border-[#262838] p-4 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Active Rates Configured</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-emerald-400 mt-2 font-mono">
-            {activeCount} Rates
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            Across {taxRates.length} total jurisdiction entries
-          </div>
-        </div>
-
-        <div className="bg-[#161722] border border-[#262838] p-4 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Withholding Deductions</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
-              <Receipt className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-amber-300 mt-2 font-mono">
-            5.0% - 10.0%
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            Client source withholding deduction support
-          </div>
-        </div>
-
-        <div className="bg-[#161722] border border-[#262838] p-4 rounded-2xl">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Disbursement Exemption</span>
-            <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-2xl font-bold text-purple-300 mt-2 font-mono">
-            0% Zero-Rated
-          </div>
-          <div className="text-[11px] text-slate-400 mt-1">
-            Registry & statutory lodging pass-through
-          </div>
+      {/* Header Row matching Screenshot (417) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
+        <h1 className="text-2xl font-normal text-slate-500">Tax Rates</h1>
+        <div className="flex items-center space-x-3 text-xs text-slate-500">
+          <span>{currentDateTime}</span>
+          <button
+            onClick={() => {
+              setIsClockedIn(!isClockedIn);
+              showToast(isClockedIn ? 'Clocked out successfully.' : 'Clocked in successfully.');
+            }}
+            className="px-3 py-1.5 bg-[#00a65a] hover:bg-[#008d4c] text-white rounded font-medium flex items-center space-x-1.5 shadow-xs transition-colors cursor-pointer"
+          >
+            {isClockedIn ? <LogOut className="w-3.5 h-3.5" /> : <LogIn className="w-3.5 h-3.5" />}
+            <span>{isClockedIn ? 'Clock Out' : 'Clock In'}</span>
+          </button>
         </div>
       </div>
 
-      {/* Action Toolbar */}
-      <div className="bg-[#161722] border border-[#262838] p-4 rounded-2xl flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex flex-1 items-center space-x-3">
-          <div className="relative flex-1 max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tax rate name, code, or description..."
-              className="w-full pl-9 pr-4 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition-colors"
-            />
-          </div>
-
-          <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+      {/* Main Container Card matching Screenshot (417) */}
+      <div className="bg-white border border-slate-200 rounded-xs shadow-2xs overflow-hidden">
+        {/* Top Tabs Bar: Tax Rates | New Tax Rate */}
+        <div className="bg-[#ecf0f5] border-b border-slate-200 flex items-center">
+          <button
+            onClick={() => setActiveTab('rates')}
+            className={`px-4 py-2.5 text-xs font-semibold cursor-pointer border-r border-slate-200 transition-colors ${
+              activeTab === 'rates'
+                ? 'bg-white text-slate-800 border-b-2 border-b-[#00c0ef]'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+            }`}
           >
-            <option value="ALL">All Computation Types</option>
-            <option value="Exclusive">Exclusive (Added to subtotal)</option>
-            <option value="Inclusive">Inclusive (Included in fee)</option>
-            <option value="Exempt">Exempt / Zero-Rated</option>
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-slate-300 focus:outline-none focus:border-cyan-500"
+            Tax Rates
+          </button>
+          <button
+            onClick={() => setActiveTab('new')}
+            className={`px-4 py-2.5 text-xs font-semibold cursor-pointer border-r border-slate-200 transition-colors ${
+              activeTab === 'new'
+                ? 'bg-white text-slate-800 border-b-2 border-b-[#00c0ef]'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+            }`}
           >
-            <option value="ALL">All Statuses</option>
-            <option value="Active">Active Only</option>
-            <option value="Inactive">Inactive</option>
-          </select>
+            New Tax Rate
+          </button>
         </div>
 
-        <button
-          onClick={handleOpenAdd}
-          className="px-4 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-semibold text-xs rounded-xl flex items-center space-x-2 shadow-md transition-all flex-shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Tax Rate</span>
-        </button>
-      </div>
+        {/* Tab 1: Tax Rates List */}
+        {activeTab === 'rates' && (
+          <div className="p-4 sm:p-5">
+            {/* Table Controls Toolbar matching Screenshot (417) */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              {/* Left Controls Bar */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setCurrentPage(1);
+                  }}
+                  className="px-2.5 py-1 border border-slate-300 rounded text-xs bg-white text-slate-700 focus:outline-none focus:border-[#00c0ef] cursor-pointer"
+                >
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                  <option value={100}>100</option>
+                </select>
 
-      {/* Tax Rates Table */}
-      <div className="bg-[#161722] border border-[#262838] rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-[#14151F] text-slate-400 uppercase font-mono text-[10px] tracking-wider border-b border-[#262838]">
-              <tr>
-                <th className="py-3 px-4">Tax Name & Code</th>
-                <th className="py-3 px-4">Rate (%)</th>
-                <th className="py-3 px-4">Computation</th>
-                <th className="py-3 px-4">Applies To</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-center">Default</th>
-                <th className="py-3 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#262838]">
-              {filteredRates.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-400 text-xs">
-                    No tax rates match your criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredRates.map((rate) => (
-                  <tr key={rate.id} className="hover:bg-[#1a1c2b]/60 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-white flex items-center space-x-2">
-                        <span>{rate.name}</span>
-                        {rate.isDefault && (
-                          <span className="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[10px] font-mono font-bold">
-                            DEFAULT
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-[11px] text-slate-400 flex items-center space-x-2 mt-0.5">
-                        <span className="font-mono text-cyan-400">{rate.code}</span>
-                        <span>•</span>
-                        <span className="truncate max-w-xs">{rate.description}</span>
-                      </div>
-                    </td>
+                <button
+                  onClick={handlePrint}
+                  title="Print Table"
+                  className="p-1.5 bg-[#dd4b39] hover:bg-[#c23321] text-white rounded cursor-pointer transition-colors shadow-2xs"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                </button>
 
-                    <td className="py-3.5 px-4 font-mono font-bold text-white text-sm">
-                      {rate.rate.toFixed(1)}%
-                    </td>
+                <button
+                  onClick={() => {
+                    if (selectedIds.length === ratesList.length) {
+                      setSelectedIds([]);
+                      showToast('Deselected all rows.');
+                    } else {
+                      setSelectedIds(ratesList.map((r) => r.id));
+                      showToast('Selected all tax rate rows.');
+                    }
+                  }}
+                  title="Selected"
+                  className="px-2.5 py-1 bg-[#00a65a] hover:bg-[#008d4c] text-white rounded text-xs font-semibold flex items-center space-x-1 cursor-pointer transition-colors shadow-2xs"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>selected</span>
+                </button>
 
-                    <td className="py-3.5 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                          rate.type === 'Exclusive'
-                            ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
-                            : rate.type === 'Inclusive'
-                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
-                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        }`}
-                      >
-                        {rate.type}
-                      </span>
-                    </td>
+                <button
+                  onClick={handleExportCSV}
+                  title="Export to Excel"
+                  className="p-1.5 bg-[#605ca8] hover:bg-[#504c94] text-white rounded cursor-pointer transition-colors shadow-2xs"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                </button>
 
-                    <td className="py-3.5 px-4 text-slate-300">
-                      {rate.appliesTo === 'Services' && 'Legal Services Only'}
-                      {rate.appliesTo === 'Disbursements' && 'Disbursements Only'}
-                      {rate.appliesTo === 'All' && 'All Matter Billings'}
-                    </td>
+                <button
+                  onClick={handleExportCSV}
+                  title="Export to CSV"
+                  className="p-1.5 bg-[#00c0ef] hover:bg-[#00a7d0] text-white rounded cursor-pointer transition-colors shadow-2xs"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                </button>
 
-                    <td className="py-3.5 px-4">
-                      <button
-                        onClick={() => toggleStatus(rate)}
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold flex items-center space-x-1 transition-all ${
-                          rate.status === 'Active'
-                            ? 'bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30'
-                            : 'bg-slate-700/40 text-slate-400 hover:bg-slate-700/60'
-                        }`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${
-                            rate.status === 'Active' ? 'bg-emerald-400' : 'bg-slate-500'
-                          }`}
-                        />
-                        <span>{rate.status}</span>
-                      </button>
-                    </td>
+                <button
+                  onClick={handlePrint}
+                  title="Export to PDF"
+                  className="p-1.5 bg-[#00c0ef] hover:bg-[#00a7d0] text-white rounded cursor-pointer transition-colors shadow-2xs"
+                >
+                  <FileDown className="w-3.5 h-3.5" />
+                </button>
+              </div>
 
-                    <td className="py-3.5 px-4 text-center">
-                      <button
-                        onClick={() => toggleDefault(rate)}
-                        title={rate.isDefault ? 'Current default rate' : 'Click to set as default'}
-                        className={`p-1.5 rounded-lg transition-colors ${
-                          rate.isDefault
-                            ? 'text-amber-400 hover:text-amber-300'
-                            : 'text-slate-500 hover:text-slate-300'
-                        }`}
-                      >
-                        <Star className={`w-4 h-4 ${rate.isDefault ? 'fill-amber-400' : ''}`} />
-                      </button>
-                    </td>
+              {/* Right Search Bar matching Screenshot (417) */}
+              <div className="flex items-center space-x-2 text-xs text-slate-700">
+                <span className="font-normal">Search all columns:</span>
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => {
+                    setSearchTerm(e.target.value);
+                    setCurrentPage(1);
+                  }}
+                  className="px-2.5 py-1 border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#00c0ef] w-40 sm:w-48"
+                />
+              </div>
+            </div>
 
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="flex items-center justify-end space-x-2">
-                        <button
-                          onClick={() => handleOpenEdit(rate)}
-                          className="p-1.5 rounded-lg bg-[#202230] hover:bg-[#282a3d] text-slate-300 hover:text-cyan-400 transition-colors"
-                          title="Edit Tax Rate"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onDeleteTaxRate(rate.id)}
-                          className="p-1.5 rounded-lg bg-[#202230] hover:bg-rose-900/30 text-slate-300 hover:text-rose-400 transition-colors"
-                          title="Delete Tax Rate"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
+            {/* Exact Table matching Screenshot (417) */}
+            <div className="overflow-x-auto border-t border-b border-slate-200">
+              <table className="w-full text-left text-xs text-slate-700 border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-700 font-semibold">
+                    <th className="py-2.5 px-3">Tax Rate Name</th>
+                    <th className="py-2.5 px-3">Tax Rate Percent</th>
+                    <th className="py-2.5 px-3 text-right sm:text-center">Action</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {currentRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={3} className="py-6 text-center text-slate-400">
+                        No tax rates found matching search.
+                      </td>
+                    </tr>
+                  ) : (
+                    currentRows.map((rate) => {
+                      const isSelected = selectedIds.includes(rate.id);
+                      return (
+                        <tr
+                          key={rate.id}
+                          className={`hover:bg-slate-50 transition-colors ${
+                            isSelected ? 'bg-emerald-50/60' : ''
+                          }`}
+                        >
+                          {/* Tax Rate Name */}
+                          <td className="py-3 px-3 font-normal text-slate-700">
+                            {rate.name}
+                          </td>
 
-      {/* Add / Edit Modal */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-[#181924] border border-[#262838] w-full max-w-lg rounded-2xl shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#262838] flex items-center justify-between bg-[#14151F]">
-              <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-400 flex items-center justify-center">
-                  <Percent className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-white">
-                    {editingRate ? 'Edit Tax Rate' : 'Add New Statutory Tax Rate'}
-                  </h3>
-                  <p className="text-[11px] text-slate-400">
-                    Configure rate percentage, basis, and automatic calculation on invoices
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
-              >
-                ✕
-              </button>
+                          {/* Tax Rate Percent */}
+                          <td className="py-3 px-3 font-normal text-slate-700">
+                            {rate.rate.toFixed(2)}%
+                          </td>
+
+                          {/* Action: Blue Edit & Red Delete buttons matching Screenshot (417) */}
+                          <td className="py-3 px-3 text-right sm:text-center">
+                            <div className="inline-flex items-center space-x-1">
+                              {/* Blue Edit Button */}
+                              <button
+                                onClick={() => setEditingRate(rate)}
+                                title="Edit Tax Rate"
+                                className="p-1.5 bg-[#00c0ef] hover:bg-[#00a7d0] text-white rounded cursor-pointer transition-colors shadow-2xs"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+
+                              {/* Red Delete Button */}
+                              <button
+                                onClick={() => handleDelete(rate.id, rate.name)}
+                                title="Delete Tax Rate"
+                                className="p-1.5 bg-[#dd4b39] hover:bg-[#c23321] text-white rounded cursor-pointer transition-colors shadow-2xs"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
 
-            <form onSubmit={handleSubmit} className="p-6 space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                    Tax Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g., Value Added Tax (VAT)"
-                    className="w-full px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                    Tax Code *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.code}
-                    onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                    placeholder="e.g., VAT-16"
-                    className="w-full px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500 font-mono"
-                  />
-                </div>
+            {/* Table Footer: "Showing 1 to 2 of 2 Entries" and Pagination */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 text-xs text-slate-500">
+              <div>
+                Showing {filteredRates.length === 0 ? 0 : startIndex + 1} to{' '}
+                {Math.min(startIndex + pageSize, filteredRates.length)} of {filteredRates.length} Entries
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                    Rate Percentage (%) *
-                  </label>
+              <div className="flex items-center space-x-1">
+                <button
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  className="px-2.5 py-1 border border-slate-200 rounded text-slate-400 hover:bg-slate-50 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Previous
+                </button>
+
+                {Array.from({ length: totalPages }).map((_, idx) => {
+                  const pageNum = idx + 1;
+                  const isActive = currentPage === pageNum;
+                  return (
+                    <button
+                      key={pageNum}
+                      onClick={() => setCurrentPage(pageNum)}
+                      className={`px-3 py-1 rounded text-xs cursor-pointer ${
+                        isActive
+                          ? 'bg-[#007bff] text-white font-semibold'
+                          : 'border border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  );
+                })}
+
+                <button
+                  disabled={currentPage === totalPages || totalPages === 0}
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  className="px-2.5 py-1 border border-slate-200 rounded text-slate-400 hover:bg-slate-50 disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab 2: New Tax Rate Form matching ERP architecture */}
+        {activeTab === 'new' && (
+          <div className="p-6 max-w-xl text-xs text-slate-700 animate-fade-in">
+            <h2 className="text-base font-semibold text-slate-800 mb-4 pb-2 border-b border-slate-200">
+              Create New Tax Rate
+            </h2>
+
+            <form onSubmit={handleCreateTaxRate} className="space-y-4">
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Tax Rate Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Withholding Tax, Stamp Duty, Municipal Levy"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full px-3 py-2 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#00c0ef]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1">
+                  Tax Rate Percent (%) <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
                   <input
                     type="number"
                     step="0.01"
-                    min="0"
-                    max="100"
                     required
-                    value={formData.rate}
-                    onChange={(e) => setFormData({ ...formData, rate: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500 font-mono"
+                    placeholder="e.g. 5.00"
+                    value={newRate}
+                    onChange={(e) => setNewRate(e.target.value)}
+                    className="w-full px-3 py-2 pr-8 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#00c0ef]"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                    Computation Type
-                  </label>
-                  <select
-                    value={formData.type}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        type: e.target.value as 'Exclusive' | 'Inclusive' | 'Exempt',
-                      })
-                    }
-                    className="w-full px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
-                  >
-                    <option value="Exclusive">Exclusive (Added on top)</option>
-                    <option value="Inclusive">Inclusive (Deducted from fee)</option>
-                    <option value="Exempt">Zero-Rated / Exempt</option>
-                  </select>
+                  <span className="absolute right-3 top-2 text-slate-400 font-semibold">%</span>
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                  Applies To
-                </label>
-                <select
-                  value={formData.appliesTo}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      appliesTo: e.target.value as 'Services' | 'Disbursements' | 'All',
-                    })
-                  }
-                  className="w-full px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500"
+              <div className="flex items-center space-x-2 pt-3">
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#00a65a] hover:bg-[#008d4c] text-white rounded font-medium flex items-center space-x-1.5 shadow-xs transition-colors cursor-pointer"
                 >
-                  <option value="Services">Legal Counsel Fees Only</option>
-                  <option value="Disbursements">Disbursements & Court Lodging Only</option>
-                  <option value="All">All Invoiced Items</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-medium text-slate-300 mb-1">
-                  Statutory Description & Notes
-                </label>
-                <textarea
-                  rows={2}
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="e.g., Section 5(1) Value Added Tax Act statutory levy on advocate fees."
-                  className="w-full px-3 py-2 bg-[#202230] border border-[#2d3044] rounded-xl text-xs text-white focus:outline-none focus:border-cyan-500 resize-none"
-                />
-              </div>
-
-              <div className="flex items-center space-x-2 pt-1">
-                <input
-                  type="checkbox"
-                  id="isDefault"
-                  checked={formData.isDefault}
-                  onChange={(e) => setFormData({ ...formData, isDefault: e.target.checked })}
-                  className="w-4 h-4 rounded text-cyan-600 bg-[#202230] border-[#2d3044] focus:ring-0"
-                />
-                <label htmlFor="isDefault" className="text-xs text-slate-300 cursor-pointer">
-                  Set as default tax rate applied automatically to all new sales invoices
-                </label>
-              </div>
-
-              <div className="flex items-center justify-end space-x-3 pt-4 border-t border-[#262838]">
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Tax Rate</span>
+                </button>
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 bg-[#202230] hover:bg-[#282a3d] text-slate-300 rounded-xl text-xs font-semibold"
+                  onClick={() => setActiveTab('rates')}
+                  className="px-4 py-2 border border-slate-300 rounded text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </div>
+
+      {/* Edit Tax Rate Modal */}
+      {editingRate && (
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded border border-slate-200 shadow-2xl max-w-md w-full p-5 text-xs text-slate-700 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+              <h3 className="text-sm font-semibold text-slate-800">
+                Edit Tax Rate — {editingRate.name}
+              </h3>
+              <button
+                onClick={() => setEditingRate(null)}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSubmit} className="space-y-3">
+              <div>
+                <label className="block text-slate-600 font-medium mb-1">Tax Rate Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingRate.name}
+                  onChange={(e) => setEditingRate({ ...editingRate, name: e.target.value })}
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#00c0ef]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-600 font-medium mb-1">Tax Rate Percent (%) *</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  required
+                  value={editingRate.rate}
+                  onChange={(e) =>
+                    setEditingRate({ ...editingRate, rate: parseFloat(e.target.value) || 0 })
+                  }
+                  className="w-full px-2.5 py-1.5 border border-slate-300 rounded text-xs focus:outline-none focus:border-[#00c0ef]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end space-x-2 pt-3 border-t border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => setEditingRate(null)}
+                  className="px-3 py-1.5 border border-slate-300 rounded text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white rounded-xl text-xs font-semibold shadow-md"
+                  className="px-4 py-1.5 bg-[#00c0ef] hover:bg-[#00a7d0] text-white font-semibold rounded cursor-pointer transition-colors"
                 >
-                  {editingRate ? 'Save Changes' : 'Create Tax Rate'}
+                  Save Changes
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Cyan Chat Bubble matching Screenshot (417) */}
+      <button
+        onClick={() => setShowChatModal(true)}
+        title="Law Firm Hub Pro Assistant"
+        className="fixed bottom-6 right-6 z-40 p-3 bg-[#00c0ef] hover:bg-[#00a7d0] text-white rounded-xl shadow-lg transition-all transform hover:scale-105 cursor-pointer"
+      >
+        <MessageSquare className="w-5 h-5" />
+      </button>
+
+      {/* Floating Chat Modal */}
+      {showChatModal && (
+        <div className="fixed bottom-20 right-6 z-50 w-80 sm:w-96 bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden animate-fade-in font-sans">
+          <div className="bg-[#00c0ef] text-white p-3.5 flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-white" />
+              <span className="font-semibold text-xs">Law Firm Hub Pro ERP Assistant</span>
+            </div>
+            <button
+              onClick={() => setShowChatModal(false)}
+              className="text-white/80 hover:text-white cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="p-3 max-h-72 overflow-y-auto space-y-2.5 text-xs text-slate-700 bg-slate-50/50">
+            {assistantMessages.map((msg, i) => (
+              <div
+                key={i}
+                className={`p-2.5 rounded-lg leading-relaxed ${
+                  msg.role === 'assistant'
+                    ? 'bg-white border border-slate-200 text-slate-700'
+                    : 'bg-[#00c0ef] text-white ml-6'
+                }`}
+              >
+                {msg.text}
+              </div>
+            ))}
+          </div>
+
+          <div className="p-2 border-t border-slate-200 bg-white flex items-center space-x-1.5">
+            <input
+              type="text"
+              value={assistantPrompt}
+              onChange={(e) => setAssistantPrompt(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && assistantPrompt.trim()) {
+                  const userText = assistantPrompt;
+                  setAssistantPrompt('');
+                  setAssistantMessages((prev) => [
+                    ...prev,
+                    { role: 'user', text: userText },
+                    {
+                      role: 'assistant',
+                      text: `Current statutory tax rates: Client tax (${ratesList
+                        .find((r) => r.name.toLowerCase().includes('client'))
+                        ?.rate.toFixed(2)}%) and VAT (${ratesList
+                        .find((r) => r.name.toLowerCase().includes('vat'))
+                        ?.rate.toFixed(2)}%). Both are synchronized with billing.`,
+                    },
+                  ]);
+                }
+              }}
+              placeholder="Ask about tax rates or VAT calculation..."
+              className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded text-xs text-slate-800 focus:outline-none focus:border-[#00c0ef]"
+            />
+            <button
+              onClick={() => {
+                if (assistantPrompt.trim()) {
+                  const userText = assistantPrompt;
+                  setAssistantPrompt('');
+                  setAssistantMessages((prev) => [
+                    ...prev,
+                    { role: 'user', text: userText },
+                    {
+                      role: 'assistant',
+                      text: `Current statutory tax rates: Client tax (${ratesList
+                        .find((r) => r.name.toLowerCase().includes('client'))
+                        ?.rate.toFixed(2)}%) and VAT (${ratesList
+                        .find((r) => r.name.toLowerCase().includes('vat'))
+                        ?.rate.toFixed(2)}%). Both are synchronized with billing.`,
+                    },
+                  ]);
+                }
+              }}
+              className="px-3 py-1.5 bg-[#00c0ef] hover:bg-[#00a7d0] text-white rounded text-xs font-medium cursor-pointer"
+            >
+              Send
+            </button>
           </div>
         </div>
       )}
