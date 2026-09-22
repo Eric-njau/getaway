@@ -17,9 +17,6 @@ import {
 import { SalesView } from './SalesView';
 import { TransactionsView } from './TransactionsView';
 import { BooksOfAccountView } from './BooksOfAccountView';
-import { WorkInProgressView } from './WorkInProgressView';
-import { TrustAccountsView } from './TrustAccountsView';
-import { LegalKPIsView } from './LegalKPIsView';
 
 export interface FinanceSuiteProps {
   tenant: Tenant;
@@ -94,10 +91,6 @@ export const FinanceSuite: React.FC<FinanceSuiteProps> = ({
     setTransactions((prev) => [newTx, ...prev]);
   };
 
-  const handleConvertWipToSale = (newSale: FinanceSale) => {
-    setSales((prev) => [newSale, ...prev]);
-  };
-
   return (
     <div className="space-y-6">
       {/* Render Active Sub-View */}
@@ -130,32 +123,7 @@ export const FinanceSuite: React.FC<FinanceSuiteProps> = ({
         <BooksOfAccountView
           tenant={tenant}
           currentUser={currentUser}
-        />
-      )}
-
-      {activeSubTab === 'wip' && (
-        <WorkInProgressView
-          tenant={tenant}
-          currentUser={currentUser}
           matters={matters}
-          onConvertWipToSale={handleConvertWipToSale}
-        />
-      )}
-
-      {activeSubTab === 'trust' && (
-        <TrustAccountsView
-          tenant={tenant}
-          currentUser={currentUser}
-          matters={matters}
-          transactions={trustTransactions}
-          onProcessTransaction={onProcessTrustTransaction}
-        />
-      )}
-
-      {activeSubTab === 'kpis' && (
-        <LegalKPIsView
-          tenant={tenant}
-          currentUser={currentUser}
         />
       )}
     </div>

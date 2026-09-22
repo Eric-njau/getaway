@@ -336,14 +336,11 @@ export interface AuditLog {
 // CRM Suite Types
 export type CRMSubTab = 'clients' | 'mailbox' | 'leads';
 
-// Finance Suite Types (Sales, Transactions, Books of Account, Work In Progress, Trust Accounts, Legal KPIs)
+// Finance Suite Types (Sales, Transactions, Ledger)
 export type FinanceSubTab = 
   | 'sales' 
   | 'transactions' 
-  | 'books' 
-  | 'wip' 
-  | 'trust' 
-  | 'kpis';
+  | 'books';
 
 export type TransactionsSubTab = 
   | 'expense'

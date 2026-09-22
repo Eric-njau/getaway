@@ -16,13 +16,12 @@ import { IOLTATrustAccounting } from './components/IOLTATrustAccounting';
 import { FinanceSuite } from './components/Finance/FinanceSuite';
 import { DocumentAssembly } from './components/DocumentAssembly';
 import { CRMSuite } from './components/CRMSuite';
-import { FirmBrandingSettings } from './components/FirmBrandingSettings';
+import { BackupDatabaseView } from './components/BackupDatabaseView';
 import { CodeAndSchemaViewer } from './components/CodeAndSchemaViewer';
 import { ScalingEngineView } from './components/ScalingEngineView';
 import { ZeroTouchOnboardingModal } from './components/ZeroTouchOnboardingModal';
 import { NewMatterModal } from './components/NewMatterModal';
 import { IOLTAEngine } from './services/ioltaEngine';
-import { Printer, X } from 'lucide-react';
 
 export default function App() {
   // Master State (Initial: Geo-Masters Surveyors)
@@ -53,7 +52,6 @@ export default function App() {
 
   // Modals
   const [showNewMatterModal, setShowNewMatterModal] = useState<boolean>(false);
-  const [showMasterRecordModal, setShowMasterRecordModal] = useState<boolean>(false);
   const [showOnboardingModal, setShowOnboardingModal] = useState<boolean>(false);
 
   // Apply dynamic CSS variables whenever tenant changes
@@ -294,14 +292,8 @@ export default function App() {
               initialSubTab={
                 currentTab.startsWith('finance-transactions') || currentTab === 'transactions'
                   ? 'transactions'
-                  : currentTab === 'finance-books' || currentTab === 'books'
+                  : currentTab.startsWith('finance-books') || currentTab === 'books'
                   ? 'books'
-                  : currentTab === 'finance-wip' || currentTab === 'wip' || currentTab === 'billing'
-                  ? 'wip'
-                  : currentTab === 'finance-trust' || currentTab === 'trust'
-                  ? 'trust'
-                  : currentTab === 'finance-kpis' || currentTab === 'kpis'
-                  ? 'kpis'
                   : 'sales'
               }
               initialSalesTab={
@@ -326,9 +318,6 @@ export default function App() {
                   sales: 'finance-sales',
                   transactions: 'finance-transactions',
                   books: 'finance-books',
-                  wip: 'finance-wip',
-                  trust: 'finance-trust',
-                  kpis: 'finance-kpis',
                 };
                 setCurrentTab(map[subTab] || 'finance-sales');
               }}
@@ -403,38 +392,24 @@ export default function App() {
             />
           )}
 
-          {currentTab === 'settings' && (
-            <FirmBrandingSettings
+          {currentTab.startsWith('settings') && (
+            <BackupDatabaseView
               tenant={currentTenant}
-              onUpdateTenant={handleUpdateTenant}
+              currentUser={currentUser}
+              onNavigateTab={(tab) => setCurrentTab(tab)}
+              matters={allMatters}
+              transactions={allTransactions}
+              timeEntries={allTimeEntries}
             />
           )}
 
           {currentTab === 'code' && <CodeAndSchemaViewer />}
         </div>
 
-        {/* Bottom Persistent Status Bar (Direct from Screenshot 388) */}
-        <footer className="mt-auto px-6 py-4 border-t border-slate-300/40 bg-transparent flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
-          {/* Left: DB Cluster Status */}
-          <button
-            onClick={() => setCurrentTab('scaling')}
-            className="flex items-center space-x-2 font-mono text-[11px] font-semibold text-slate-700 hover:text-blue-700 transition-colors cursor-pointer"
-            title="Click to view PgBouncer Connection Pooling & Scaling Engine"
-          >
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>DB CLUSTER: SYNCED | PGBOUNCER (4,820 Sockets / 96 Backend) | RLS ACTIVE</span>
-          </button>
-
-          {/* Right: Copyright & Master PDF Link */}
-          <div className="flex items-center space-x-4 text-[11px]">
+        {/* Bottom Persistent Status Bar */}
+        <footer className="mt-auto px-6 py-4 border-t border-slate-300/40 bg-transparent flex items-center justify-between text-xs text-slate-500">
+          <div className="text-[11px]">
             <span>© 2026 {currentTenant.firmName}</span>
-            <button
-              onClick={() => setShowMasterRecordModal(true)}
-              className="font-bold hover:underline transition-colors cursor-pointer"
-              style={{ color: currentTenant.branding.primaryColor || '#0038B8' }}
-            >
-              GENERATE IOLTA TRUST & DOCKET AUDIT (PDF)
-            </button>
           </div>
         </footer>
       </div>
@@ -456,76 +431,6 @@ export default function App() {
         onClose={() => setShowNewMatterModal(false)}
         onSaveMatter={handleSaveMatter}
       />
-
-      {/* Master Record Modal */}
-      {showMasterRecordModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-7 shadow-2xl border border-slate-200 space-y-5 animate-in fade-in zoom-in-95">
-            <div className="flex items-start justify-between">
-              <div>
-                <span className="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 text-xs font-mono font-bold">
-                  OFFICIAL AUDIT EXPORT
-                </span>
-                <h3 className="text-xl font-bold text-slate-900 mt-1 font-sans">
-                  Master Practice & IOLTA Trust Audit Record
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Certified practice ledger, IOLTA escrow holdings, and matter manifest for {currentTenant.firmName}.
-                </p>
-              </div>
-              <button 
-                onClick={() => setShowMasterRecordModal(false)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition-colors"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-3 font-mono">
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">TIMESTAMP:</span>
-                <span className="font-bold text-slate-800">{new Date().toISOString()}</span>
-              </div>
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">ACTIVE LEGAL DOCKETS:</span>
-                <span className="font-bold text-slate-800">{currentTenantMatters.length} Dockets In Registry</span>
-              </div>
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">SECURITY ISOLATION ENGINE:</span>
-                <span className="font-bold text-emerald-600">POSTGRESQL 15.2 (ROW-LEVEL SECURITY ACTIVE)</span>
-              </div>
-              <div className="flex justify-between border-b border-slate-200 pb-2">
-                <span className="text-slate-500">IOLTA ESCROW HOLDINGS:</span>
-                <span className="font-bold text-slate-800">${currentTenantMatters.reduce((acc, m) => acc + m.trustBalance, 0).toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">STATE BAR REGISTRATION:</span>
-                <span className="font-bold text-blue-700">{currentTenant.settings.barRegistrationNumber}</span>
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-2 pt-2">
-              <button
-                onClick={() => setShowMasterRecordModal(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl"
-              >
-                Close
-              </button>
-              <button
-                onClick={() => {
-                  window.print();
-                  setShowMasterRecordModal(false);
-                }}
-                className="px-5 py-2 text-white text-xs font-bold rounded-xl shadow flex items-center space-x-1.5"
-                style={{ backgroundColor: currentTenant.branding.primaryColor || '#0038B8' }}
-              >
-                <Printer className="w-3.5 h-3.5" />
-                <span>Print Certified Master Record</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

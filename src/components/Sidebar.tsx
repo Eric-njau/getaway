@@ -28,8 +28,11 @@ import {
   Circle,
   TrendingUp,
   Banknote,
+  Database,
+  KeyRound,
 } from 'lucide-react';
 import { Tenant, User } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 interface SidebarProps {
   currentTenant: Tenant;
@@ -81,6 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed = false,
   onToggleCollapse,
 }) => {
+  const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
   const [showTenantMenu, setShowTenantMenu] = useState(false);
 
@@ -92,8 +96,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     Finance: true,
     'Finance-Sales': true,
     'Finance-Transactions': true,
-    Admin: false,
     Reports: false,
+    Settings: true,
     Law_Firm: false,
   });
 
@@ -108,140 +112,114 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navSections: NavSectionItem[] = [
     {
       id: 'dashboard',
-      label: 'Dashboard',
+      label: t('nav.dashboard', 'Dashboard'),
       icon: LayoutDashboard,
       tab: 'dashboard',
     },
     {
       id: 'Case_Management',
-      label: 'Case_Management',
+      label: t('nav.case_management', 'Case Management'),
       icon: Briefcase,
       hasSubmenu: true,
       children: [
-        { id: 'cases', label: 'Cases', tab: 'cases' },
-        { id: 'tasks', label: 'Tasks', tab: 'tasks' },
-        { id: 'calendar', label: 'Calendar', tab: 'calendar' },
-        { id: 'matters', label: 'Matters', tab: 'matters' },
-        { id: 'conflicts', label: 'Conflict', tab: 'conflicts' },
+        { id: 'cases', label: t('nav.cases', 'Cases'), tab: 'cases' },
+        { id: 'tasks', label: t('nav.tasks', 'Tasks'), tab: 'tasks' },
+        { id: 'calendar', label: t('nav.calendar', 'Calendar'), tab: 'calendar' },
+        { id: 'matters', label: t('nav.matters', 'Matters'), tab: 'matters' },
+        { id: 'conflicts', label: t('nav.conflicts', 'Conflict Check'), tab: 'conflicts' },
       ],
     },
     {
       id: 'SmartDocs',
-      label: 'SmartDocs',
+      label: t('nav.smartdocs', 'SmartDocs'),
       icon: FileText,
       hasSubmenu: true,
       children: [
-        { id: 'files', label: 'File Manager', tab: 'documents-files' },
-        { id: 'templates', label: 'Templates', tab: 'documents-templates' },
+        { id: 'files', label: t('nav.file_manager', 'File Manager'), tab: 'documents-files' },
+        { id: 'templates', label: t('nav.templates', 'Templates'), tab: 'documents-templates' },
       ],
     },
     {
       id: 'CRM',
-      label: 'CRM',
+      label: t('nav.crm', 'CRM'),
       icon: Users,
       hasSubmenu: true,
       children: [
-        { id: 'clients', label: 'Client', tab: 'crm-clients' },
-        { id: 'leads', label: 'Leads', tab: 'crm-leads' },
-        { id: 'mailbox', label: 'Mailbox', tab: 'crm-mailbox' },
+        { id: 'clients', label: t('nav.clients', 'Client'), tab: 'crm-clients' },
+        { id: 'leads', label: t('nav.leads', 'Leads'), tab: 'crm-leads' },
+        { id: 'mailbox', label: t('nav.mailbox', 'Mailbox'), tab: 'crm-mailbox' },
       ],
     },
     {
       id: 'Finance',
-      label: 'Finance',
+      label: t('nav.finance', 'Finance'),
       icon: DollarSign,
       hasSubmenu: true,
       children: [
         {
           id: 'Sales',
-          label: 'Sales',
+          label: t('nav.sales', 'Sales'),
           icon: ShoppingCart,
           hasSubmenu: true,
           tab: 'finance-sales',
           children: [
-            { id: 'quotations', label: 'Quotation', tab: 'finance-sales-quotations' },
-            { id: 'estimates', label: 'Estimates', tab: 'finance-sales-estimates' },
-            { id: 'invoices', label: 'Invoice', tab: 'finance-sales-invoices' },
-            { id: 'recurring', label: 'Recurring Invoice', tab: 'finance-sales-recurring' },
-            { id: 'credit_notes', label: 'Credit Note', tab: 'finance-sales-credit_notes' },
-            { id: 'payments_received', label: 'Payments Received', tab: 'finance-sales-payments_received' },
-            { id: 'tax_rates', label: 'Tax Rates', tab: 'finance-sales-tax_rates' },
+            { id: 'quotations', label: t('nav.quotation', 'Quotation'), tab: 'finance-sales-quotations' },
+            { id: 'estimates', label: t('nav.estimates', 'Estimates'), tab: 'finance-sales-estimates' },
+            { id: 'invoices', label: t('nav.invoice', 'Invoice'), tab: 'finance-sales-invoices' },
+            { id: 'recurring', label: t('nav.recurring', 'Recurring Invoice'), tab: 'finance-sales-recurring' },
+            { id: 'credit_notes', label: t('nav.credit_notes', 'Credit Note'), tab: 'finance-sales-credit_notes' },
+            { id: 'payments_received', label: t('nav.payments_received', 'Payments Received'), tab: 'finance-sales-payments_received' },
+            { id: 'tax_rates', label: t('nav.tax_rates', 'Tax Rates'), tab: 'finance-sales-tax_rates' },
           ],
         },
         {
           id: 'Transactions',
-          label: 'Transactions',
+          label: t('nav.transactions', 'Transactions'),
           icon: Building2,
           hasSubmenu: true,
           tab: 'finance-transactions',
           children: [
-            { id: 'expense', label: 'Expense', tab: 'finance-transactions-expense', icon: Circle },
-            { id: 'deposit', label: 'Deposit', tab: 'finance-transactions-deposit', icon: Circle },
-            { id: 'transfer', label: 'Transfer', tab: 'finance-transactions-transfer', icon: Circle },
-            { id: 'report', label: 'Transactions report', tab: 'finance-transactions-report', icon: Circle },
-            { id: 'pnl_general', label: 'Profit & Loss General', tab: 'finance-transactions-pnl_general', icon: BookOpen },
-            { id: 'pnl_summary', label: 'Profit & Loss Summary', tab: 'finance-transactions-pnl_summary', icon: BookOpen },
-            { id: 'balance_sheet', label: 'Balance Sheet', tab: 'finance-transactions-balance_sheet', icon: Circle },
-            { id: 'bank_cash', label: 'Bank & Cash', tab: 'finance-transactions-bank_cash', icon: Banknote },
+            { id: 'expense', label: t('nav.expense', 'Expense'), tab: 'finance-transactions-expense', icon: Circle },
+            { id: 'deposit', label: t('nav.deposit', 'Deposit'), tab: 'finance-transactions-deposit', icon: Circle },
+            { id: 'transfer', label: t('nav.transfer', 'Transfer'), tab: 'finance-transactions-transfer', icon: Circle },
+            { id: 'report', label: t('nav.report', 'Transactions report'), tab: 'finance-transactions-report', icon: Circle },
+            { id: 'pnl_general', label: t('nav.pnl_general', 'Profit & Loss General'), tab: 'finance-transactions-pnl_general', icon: BookOpen },
+            { id: 'pnl_summary', label: t('nav.pnl_summary', 'Profit & Loss Summary'), tab: 'finance-transactions-pnl_summary', icon: BookOpen },
+            { id: 'balance_sheet', label: t('nav.balance_sheet', 'Balance Sheet'), tab: 'finance-transactions-balance_sheet', icon: Circle },
+            { id: 'bank_cash', label: t('nav.bank_cash', 'Bank & Cash'), tab: 'finance-transactions-bank_cash', icon: Banknote },
           ],
         },
         {
           id: 'books',
-          label: 'Books of Account',
+          label: t('nav.ledger', 'Ledger'),
           tab: 'finance-books',
           icon: BookOpen,
-          hasSubmenu: true,
-          children: [
-            { id: 'ledgers', label: 'Ledgers', tab: 'finance-books-ledgers', icon: Circle },
-            { id: 'journals', label: 'Journals', tab: 'finance-books-journals', icon: Circle },
-            { id: 'reporting', label: 'Reporting', tab: 'finance-books-reporting', icon: Circle },
-          ],
         },
-        { id: 'wip', label: 'Work in Progress', tab: 'finance-wip', icon: Clock },
-        { id: 'trust', label: 'Trust Accounts', tab: 'finance-trust', icon: Landmark },
-        { id: 'kpis', label: 'Legal KPIs', tab: 'finance-kpis', icon: TrendingUp },
-      ],
-    },
-    {
-      id: 'Admin',
-      label: 'Admin',
-      icon: Shield,
-      hasSubmenu: true,
-      children: [
-        { id: 'scaling', label: 'Scaling Engine (Zero-Touch)', tab: 'scaling' },
-        { id: 'code', label: 'PostgreSQL Architecture', tab: 'code' },
       ],
     },
     {
       id: 'Reports',
-      label: 'Reports',
+      label: t('nav.reports', 'Reports'),
       icon: BarChart3,
       hasSubmenu: true,
       children: [
-        { id: 'overview', label: 'Financial Overview', tab: 'dashboard' },
-        { id: 'audit', label: 'Trust Audit Logs', tab: 'trust' },
-        { id: 'ledes', label: 'LEDES UTBMS Export', tab: 'billing' },
+        { id: 'overview', label: t('nav.financial_overview', 'Financial Overview'), tab: 'dashboard' },
+        { id: 'audit', label: t('nav.trust_audit', 'Trust Audit Logs'), tab: 'trust' },
+        { id: 'ledes', label: t('nav.ledes_export', 'LEDES UTBMS Export'), tab: 'billing' },
       ],
     },
     {
       id: 'Settings',
-      label: 'Settings',
+      label: t('nav.settings', 'Settings'),
       icon: Settings,
-      tab: 'settings',
-    },
-    {
-      id: 'Law_Firm',
-      label: 'Law_Firm',
-      icon: Scale,
       hasSubmenu: true,
       children: [
-        { id: 'branding', label: 'Firm Branding & Ethics', tab: 'settings' },
-        { id: 'jurisdiction', label: 'Jurisdiction & Bar ID', tab: 'settings' },
+        { id: 'settings_backup', label: t('nav.backup_db', 'Back Up Database'), tab: 'settings-backup', icon: Database },
       ],
     },
     {
       id: 'user_guide',
-      label: 'User Guide',
+      label: t('nav.user_guide', 'User Guide'),
       icon: BookOpen,
       tab: 'code',
     },
@@ -341,7 +319,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search in menu..."
+              placeholder={t('nav.search_placeholder', 'Search in menu...')}
               className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#202230] text-white placeholder-slate-400 rounded-md border border-[#2d3044] focus:outline-none focus:border-cyan-500 transition-colors"
             />
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
@@ -414,7 +392,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       Boolean(child.children?.some((gc) => gc.tab === currentTab)) ||
                       (child.id === 'Transactions' && currentTab.startsWith('finance-transactions')) ||
                       (child.id === 'Sales' && currentTab.startsWith('finance-sales')) ||
-                      (child.id === 'books' && currentTab.startsWith('finance-books'));
+                      (child.id === 'books' && currentTab.startsWith('finance-books')) ||
+                      Boolean(child.tab && currentTab.startsWith(child.tab));
                     const isChildExpanded =
                       expandedMenus[`${item.id}-${child.id}`] ??
                       (child.id === 'Sales' || child.id === 'Transactions' || child.id === 'books');
@@ -423,7 +402,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       return (
                         <div key={child.id} className="space-y-0.5">
                           <button
-                            onClick={() => toggleSubmenu(`${item.id}-${child.id}`)}
+                            onClick={() => {
+                              toggleSubmenu(`${item.id}-${child.id}`);
+                              if (child.tab) onSelectTab(child.tab);
+                            }}
                             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md transition-all text-left text-[11px] group ${
                               isChildActive
                                 ? 'text-cyan-400 font-semibold bg-cyan-950/30'

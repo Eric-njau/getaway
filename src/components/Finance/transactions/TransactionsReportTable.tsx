@@ -37,7 +37,7 @@ export const TransactionsReportTable: React.FC<TransactionsReportTableProps> = (
 }) => {
   // Search & Filter State
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [pageSize, setPageSize] = useState<number>(50);
+  const [pageSize, setPageSize] = useState<number>(10);
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -56,8 +56,17 @@ export const TransactionsReportTable: React.FC<TransactionsReportTableProps> = (
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // 215 Authentic Records faithfully extracted from Screenshots (422), (423), (424)
+  // Authentic Records faithfully extracted from Screenshots (433), (422), (423), (424)
   const masterReportData: ReportTransactionItem[] = useMemo(() => [
+    { id: 'rep-433-1', date: '02.17.2025', accounts: 'Main account', type: 'Income', name: 'Invoice payment trans id# 628413', amount: 8000.0, credit: 8000.0, debit: 0.0, balance: 18700345.2 },
+    { id: 'rep-433-2', date: '02.17.2025', accounts: 'Main account', type: 'Expense', name: 'Transport', amount: 2000.0, credit: 0.0, debit: 2000.0, balance: 18698345.2 },
+    { id: 'rep-433-3', date: '02.17.2025', accounts: 'Main account', type: 'Expense', name: 'Uber transport money', amount: 1000.0, credit: 0.0, debit: 1000.0, balance: 18697345.2 },
+    { id: 'rep-433-4', date: '03.13.2025', accounts: 'Main account', type: 'Income', name: 'Invoice payment trans id# 972835', amount: 20000.0, credit: 20000.0, debit: 0.0, balance: 18717345.2 },
+    { id: 'rep-433-5', date: '08.27.2025', accounts: 'Gulf African Bank', type: 'Expense', name: 'Gazzette Notice', amount: 5500.0, credit: 0.0, debit: 5500.0, balance: -413770.0 },
+    { id: 'rep-433-6', date: '09.03.2025', accounts: 'Main account', type: 'Income', name: 'Invoice payment trans id# 135824', amount: 20000.0, credit: 20000.0, debit: 0.0, balance: 18737345.2 },
+    { id: 'rep-433-7', date: '09.03.2025', accounts: 'Gulf African Bank', type: 'Expense', name: 'Filling', amount: 10000.0, credit: 0.0, debit: 10000.0, balance: -423770.0 },
+    { id: 'rep-433-8', date: '09.03.2025', accounts: 'Gulf African Bank', type: 'Expense', name: 'Rent payment', amount: 55000.0, credit: 0.0, debit: 55000.0, balance: -478770.0 },
+    { id: 'rep-433-9', date: '07.29.2026', accounts: 'ABSA', type: 'Income', name: 'Invoice payment trans id# 276493', amount: 50000.0, credit: 50000.0, debit: 0.0, balance: -9476450.0 },
     { id: 'rep-001', date: '08.28.2024', accounts: 'Main account', type: 'Expense', name: '1 Lamposilex @ 1890', amount: 1890.0, credit: 0.0, debit: 1890.0, balance: 18115770.2 },
     { id: 'rep-002', date: '08.22.2024', accounts: 'Main account', type: 'Expense', name: '1 Lamposilex @ 1890', amount: 1890.0, credit: 0.0, debit: 1890.0, balance: 18117880.2 },
     { id: 'rep-003', date: '08.24.2024', accounts: 'Main account', type: 'Expense', name: '1 Lamposilex @ 1890', amount: 1890.0, credit: 0.0, debit: 1890.0, balance: 18119990.2 },
@@ -435,7 +444,7 @@ export const TransactionsReportTable: React.FC<TransactionsReportTableProps> = (
                 <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Date</th>
                 <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Accounts</th>
                 <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Type</th>
-                <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Name/Title</th>
+                <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Notes</th>
                 <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Amount</th>
                 <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Credit</th>
                 <th className="py-2.5 px-4 whitespace-nowrap text-slate-700">Debit</th>
