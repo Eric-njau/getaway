@@ -1,10 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Briefcase,
   CheckSquare,
   Calendar as CalendarIcon,
   FolderKanban,
-  ShieldCheck,
   Search,
   Plus,
   Filter,
@@ -28,7 +26,6 @@ import {
   Sparkles,
   ExternalLink,
   ChevronDown,
-  RefreshCw,
   Check,
   Layers,
   ListTodo,
@@ -418,156 +415,6 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* Top Header & 5-Tab Navigation Bar */}
-      <div className="bg-[#181924] border border-[#262838] p-5 rounded-2xl shadow-xl">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center space-x-3.5">
-            <div className="w-11 h-11 rounded-xl bg-gradient-to-tr from-cyan-600 to-blue-700 flex items-center justify-center text-white shadow-lg shadow-cyan-500/10 flex-shrink-0">
-              <Briefcase className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-white font-bold text-lg tracking-tight font-sans">
-                  Case Management
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
-                  COURT SUITE
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Unified litigation operations, docket control, task milestones, court schedules & ethical clearance for <span className="text-white font-medium">{tenant.firmName}</span>.
-              </p>
-            </div>
-          </div>
-
-          {/* Action Button */}
-          <div className="flex items-center space-x-2.5">
-            {currentTab === 'tasks' && (
-              <button
-                onClick={() => setShowNewTaskModal(true)}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow-md transition-all active:scale-[0.98]"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ New Task</span>
-              </button>
-            )}
-
-            {currentTab === 'calendar' && (
-              <button
-                onClick={() => setShowNewEventModal(true)}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow-md transition-all active:scale-[0.98]"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ Schedule Court Event</span>
-              </button>
-            )}
-
-            {(currentTab === 'cases' || currentTab === 'matters') && (
-              <button
-                onClick={onOpenNewMatterModal}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow-md transition-all active:scale-[0.98]"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ New Case Intake</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* The 5 Main Sub-Tabs as Requested: Cases, Tasks, Calendar, Matters, Conflict */}
-        <div className="mt-5 pt-4 border-t border-[#262838] flex flex-wrap items-center gap-2">
-          {/* 1. Cases */}
-          <button
-            onClick={() => handleTabClick('cases')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              currentTab === 'cases'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <Gavel className="w-4 h-4" />
-            <span>Cases</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-              currentTab === 'cases' ? 'bg-cyan-700 text-white' : 'bg-[#262838] text-slate-400'
-            }`}>
-              {matters.length}
-            </span>
-          </button>
-
-          {/* 2. Tasks */}
-          <button
-            onClick={() => handleTabClick('tasks')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              currentTab === 'tasks'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <CheckSquare className="w-4 h-4" />
-            <span>Tasks</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-              currentTab === 'tasks' ? 'bg-cyan-700 text-white' : 'bg-[#262838] text-slate-400'
-            }`}>
-              {tasks.filter((t) => t.status !== 'Completed').length}
-            </span>
-          </button>
-
-          {/* 3. Calendar */}
-          <button
-            onClick={() => handleTabClick('calendar')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              currentTab === 'calendar'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <CalendarIcon className="w-4 h-4" />
-            <span>Calendar</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-              currentTab === 'calendar' ? 'bg-cyan-700 text-white' : 'bg-[#262838] text-slate-400'
-            }`}>
-              {calendarEvents.length}
-            </span>
-          </button>
-
-          {/* 4. Matters */}
-          <button
-            onClick={() => handleTabClick('matters')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              currentTab === 'matters'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <FolderKanban className="w-4 h-4" />
-            <span>Matters</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-              currentTab === 'matters' ? 'bg-cyan-700 text-white' : 'bg-[#262838] text-slate-400'
-            }`}>
-              {matters.length}
-            </span>
-          </button>
-
-          {/* 5. Conflict */}
-          <button
-            onClick={() => handleTabClick('conflicts')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              currentTab === 'conflicts'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <ShieldCheck className="w-4 h-4" />
-            <span>Conflict</span>
-            <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-              currentTab === 'conflicts' ? 'bg-cyan-700 text-white' : 'bg-purple-950/60 text-purple-300 border border-purple-500/30'
-            }`}>
-              ABA 1.7/1.9
-            </span>
-          </button>
-        </div>
-      </div>
-
       {/* ========================================================================= */}
       {/* ========================================================================= */}
       {/* 1. CASES SUB-VIEW (1:1 Exact Match to Law Firm Hub Pro ERP Screenshot 396/397) */}
@@ -610,17 +457,17 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
       {/* 3. CALENDAR SUB-VIEW (Synchronized with Tasks Hub) */}
       {/* ========================================================================= */}
       {currentTab === 'calendar' && (
-        <div className="space-y-6">
+        <div className="space-y-6 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
           {/* Sync Toast Notification */}
           {syncToastMessage && (
-            <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between shadow-lg animate-in fade-in duration-200">
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-2.5 rounded-xl text-xs flex items-center justify-between shadow-xs animate-in fade-in duration-200">
               <div className="flex items-center space-x-2">
-                <Check className="w-4 h-4 text-emerald-400" />
+                <Check className="w-4 h-4 text-emerald-600" />
                 <span className="font-semibold">{syncToastMessage}</span>
               </div>
               <button
                 onClick={() => setSyncToastMessage(null)}
-                className="text-emerald-400 hover:text-white"
+                className="text-emerald-600 hover:text-emerald-900"
               >
                 ✕
               </button>
@@ -628,23 +475,23 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
           )}
 
           {/* Sync Status Banner & Schedule Controls */}
-          <div className="bg-[#181924] border border-[#262838] p-4 rounded-xl flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div className="bg-white border border-slate-200 p-4 rounded-xl flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-xs">
             {/* Left: Navigation and Date Controls */}
             <div className="flex flex-wrap items-center gap-3">
-              <div className="flex items-center space-x-1 bg-[#14151F] border border-[#262838] rounded-xl p-1">
+              <div className="flex items-center space-x-1 bg-slate-50 border border-slate-200 rounded-xl p-1">
                 <button
                   onClick={prevMonth}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors"
+                  className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg transition-colors"
                   title="Previous Month"
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <div className="px-3 text-xs font-bold text-white min-w-[140px] text-center font-mono">
+                <div className="px-3 text-xs font-bold text-slate-900 min-w-[140px] text-center font-mono">
                   {monthNames[calendarCurrentMonth]} {calendarCurrentYear}
                 </div>
                 <button
                   onClick={nextMonth}
-                  className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors"
+                  className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg transition-colors"
                   title="Next Month"
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -657,43 +504,22 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   setCalendarCurrentYear(2026);
                   setCalendarSelectedDate('2026-09-22');
                 }}
-                className="px-2.5 py-1.5 text-xs text-cyan-400 hover:bg-cyan-950/40 rounded-lg border border-cyan-500/30 transition-colors font-medium"
+                className="px-2.5 py-1.5 text-xs text-blue-600 hover:bg-blue-50 rounded-lg border border-blue-200 transition-colors font-semibold bg-white"
               >
                 Today
               </button>
-
-              {/* Live Sync Status Beacon */}
-              <div className="flex items-center space-x-2 px-3 py-1.5 bg-[#14151F] border border-[#262838] rounded-xl text-xs">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="text-slate-300 font-medium">Task Sync Active</span>
-                <span className="text-[10px] text-slate-500 font-mono hidden sm:inline">
-                  • {lastSyncedTime}
-                </span>
-                <button
-                  onClick={handleTriggerSyncNow}
-                  disabled={isSyncing}
-                  className="ml-1 text-cyan-400 hover:text-cyan-300 flex items-center space-x-1 text-[11px] font-semibold"
-                  title="Force re-sync tasks with calendar"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                  <span className="hidden md:inline">Sync Now</span>
-                </button>
-              </div>
             </div>
 
             {/* Right: Source Filter & Actions */}
             <div className="flex flex-wrap items-center gap-2">
               {/* Filter by Type */}
-              <div className="bg-[#14151F] border border-[#262838] p-1 rounded-xl flex items-center space-x-1 text-xs">
+              <div className="bg-slate-50 border border-slate-200 p-1 rounded-xl flex items-center space-x-1 text-xs">
                 <button
                   onClick={() => setCalendarSourceFilter('all')}
                   className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
                     calendarSourceFilter === 'all'
-                      ? 'bg-cyan-500 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   All ({calendarEvents.length + syncedTaskCalendarEvents.length})
@@ -702,8 +528,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   onClick={() => setCalendarSourceFilter('hearings')}
                   className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
                     calendarSourceFilter === 'hearings'
-                      ? 'bg-cyan-500 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   Hearings ({calendarEvents.length})
@@ -712,8 +538,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   onClick={() => setCalendarSourceFilter('tasks')}
                   className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
                     calendarSourceFilter === 'tasks'
-                      ? 'bg-emerald-600 text-white shadow'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   Tasks ({syncedTaskCalendarEvents.length})
@@ -721,13 +547,13 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
               </div>
 
               {/* View Mode Switcher */}
-              <div className="bg-[#14151F] border border-[#262838] p-1 rounded-xl flex items-center space-x-1 text-xs">
+              <div className="bg-slate-50 border border-slate-200 p-1 rounded-xl flex items-center space-x-1 text-xs">
                 <button
                   onClick={() => setCalendarViewMode('month')}
                   className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
                     calendarViewMode === 'month'
-                      ? 'bg-[#202230] text-cyan-400 border border-cyan-500/30'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-blue-600 border border-slate-200 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   Month
@@ -736,8 +562,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   onClick={() => setCalendarViewMode('agenda')}
                   className={`px-2.5 py-1 rounded-lg font-semibold transition-all ${
                     calendarViewMode === 'agenda'
-                      ? 'bg-[#202230] text-cyan-400 border border-cyan-500/30'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-white text-blue-600 border border-slate-200 shadow-2xs font-bold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-white'
                   }`}
                 >
                   Agenda
@@ -751,7 +577,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   setNewEventDate(calendarSelectedDate);
                   setShowNewEventModal(true);
                 }}
-                className="flex items-center space-x-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl shadow transition-all"
+                className="flex items-center space-x-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Task Deadline</span>
@@ -763,7 +589,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   setNewEventDate(calendarSelectedDate);
                   setShowNewEventModal(true);
                 }}
-                className="flex items-center space-x-1 px-3 py-1.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow transition-all"
+                className="flex items-center space-x-1 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Court Hearing</span>
@@ -774,9 +600,9 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
           {calendarViewMode === 'month' ? (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Left 2 Cols: Monthly Grid */}
-              <div className="lg:col-span-2 bg-[#181924] border border-[#262838] rounded-2xl p-5 shadow-xl">
+              <div className="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
                 {/* Days of week */}
-                <div className="grid grid-cols-7 gap-1 text-center font-bold text-[11px] text-slate-400 mb-2 uppercase tracking-wider">
+                <div className="grid grid-cols-7 gap-1 text-center font-bold text-[11px] text-slate-500 mb-2 uppercase tracking-wider">
                   <div>Sun</div>
                   <div>Mon</div>
                   <div>Tue</div>
@@ -792,7 +618,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   {Array.from({ length: firstDayWeekday }).map((_, i) => (
                     <div
                       key={`empty-${i}`}
-                      className="h-24 bg-[#14151F]/40 border border-[#262838]/40 rounded-xl p-1 text-slate-600 text-xs"
+                      className="h-24 bg-slate-50/60 border border-slate-100 rounded-xl p-1 text-slate-300 text-xs"
                     />
                   ))}
 
@@ -811,28 +637,28 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                         onClick={() => setCalendarSelectedDate(dateStr)}
                         className={`h-24 p-1.5 rounded-xl border transition-all cursor-pointer flex flex-col justify-between ${
                           isSelected
-                            ? 'bg-cyan-950/40 border-cyan-500 shadow-md ring-1 ring-cyan-500/50'
-                            : 'bg-[#14151F] border-[#262838] hover:border-slate-600'
+                            ? 'bg-blue-50/80 border-2 border-blue-600 shadow-xs ring-2 ring-blue-500/20'
+                            : 'bg-white border-slate-200 hover:border-slate-400 hover:bg-slate-50/40'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span
                             className={`text-xs font-mono font-bold ${
                               isSelected
-                                ? 'text-cyan-400'
+                                ? 'text-blue-700'
                                 : dayEvents.length > 0
-                                ? 'text-white'
-                                : 'text-slate-400'
+                                ? 'text-slate-900'
+                                : 'text-slate-500'
                             }`}
                           >
                             {dayNum}
                           </span>
                           <div className="flex items-center space-x-1">
                             {hasHearing && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" title="Court Hearing" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" title="Court Hearing" />
                             )}
                             {hasTask && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" title="Synced Task Deadline" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" title="Synced Task Deadline" />
                             )}
                           </div>
                         </div>
@@ -852,10 +678,10 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                                   }}
                                   className={`text-[9px] px-1 py-0.5 rounded truncate font-medium flex items-center space-x-1 ${
                                     isDone
-                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                      ? 'bg-slate-100 text-slate-500 line-through border border-slate-200'
                                       : isOverdue
-                                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                      : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200 font-semibold'
+                                      : 'bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold'
                                   }`}
                                   title={`Task: ${ev.title} (${ev.taskStatus})`}
                                 >
@@ -876,12 +702,12 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                                 }}
                                 className={`text-[9px] px-1 py-0.5 rounded truncate font-medium ${
                                   ev.type === 'Hearing'
-                                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                    ? 'bg-rose-50 text-rose-700 border border-rose-200 font-semibold'
                                     : ev.type === 'Trial'
-                                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                    ? 'bg-amber-50 text-amber-800 border border-amber-200 font-semibold'
                                     : ev.type === 'Mediation'
-                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                    : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                                    ? 'bg-purple-50 text-purple-700 border border-purple-200 font-semibold'
+                                    : 'bg-blue-50 text-blue-700 border border-blue-200 font-semibold'
                                 }`}
                                 title={`${ev.time} ${ev.type}: ${ev.title}`}
                               >
@@ -890,7 +716,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                             );
                           })}
                           {dayEvents.length > 2 && (
-                            <div className="text-[8px] text-slate-400 text-center font-mono">
+                            <div className="text-[8px] text-slate-500 text-center font-mono">
                               +{dayEvents.length - 2} more
                             </div>
                           )}
@@ -902,27 +728,27 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
               </div>
 
               {/* Right Col: Selected Date Schedule (Court Hearings + Synced Tasks) */}
-              <div className="bg-[#181924] border border-[#262838] rounded-2xl p-5 shadow-xl space-y-4">
-                <div className="border-b border-[#262838] pb-3 flex items-center justify-between">
+              <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                <div className="border-b border-slate-200 pb-3 flex items-center justify-between">
                   <div>
-                    <div className="text-[11px] text-cyan-400 uppercase font-bold tracking-wider">
+                    <div className="text-[11px] text-blue-600 uppercase font-bold tracking-wider">
                       Selected Day Schedule
                     </div>
-                    <div className="text-base font-bold text-white mt-0.5">
+                    <div className="text-base font-bold text-slate-900 mt-0.5">
                       {calendarSelectedDate}
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="px-2 py-0.5 rounded bg-cyan-950/60 text-cyan-300 border border-cyan-500/30 text-[10px] font-mono font-bold">
+                    <span className="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-mono font-bold">
                       {eventsForSelectedDate.length} item{eventsForSelectedDate.length === 1 ? '' : 's'}
                     </span>
                   </div>
                 </div>
 
                 {eventsForSelectedDate.length === 0 ? (
-                  <div className="p-8 text-center bg-[#14151F] rounded-xl border border-[#262838]">
-                    <CalendarDays className="w-10 h-10 text-slate-600 mx-auto mb-2" />
-                    <p className="text-xs text-slate-400 font-medium">
+                  <div className="p-8 text-center bg-slate-50 rounded-xl border border-slate-200">
+                    <CalendarDays className="w-10 h-10 text-slate-400 mx-auto mb-2" />
+                    <p className="text-xs text-slate-500 font-medium">
                       No court appearances or task deadlines scheduled on this date.
                     </p>
                     <div className="mt-4 flex items-center justify-center space-x-2">
@@ -932,7 +758,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                           setNewEventDate(calendarSelectedDate);
                           setShowNewEventModal(true);
                         }}
-                        className="px-2.5 py-1.5 bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white rounded-lg text-xs font-semibold border border-emerald-500/30 transition-colors"
+                        className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-xs font-semibold border border-emerald-200 transition-colors"
                       >
                         + Add Task
                       </button>
@@ -942,7 +768,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                           setNewEventDate(calendarSelectedDate);
                           setShowNewEventModal(true);
                         }}
-                        className="px-2.5 py-1.5 bg-cyan-600/30 hover:bg-cyan-600 text-cyan-300 hover:text-white rounded-lg text-xs font-semibold border border-cyan-500/30 transition-colors"
+                        className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-lg text-xs font-semibold border border-blue-200 transition-colors"
                       >
                         + Schedule Court
                       </button>
@@ -953,8 +779,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                     {/* Court Appearances on this Day */}
                     {eventsForSelectedDate.filter((ev) => !ev.isTask).length > 0 && (
                       <div className="space-y-2">
-                        <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center space-x-1.5">
-                          <Gavel className="w-3 h-3 text-cyan-400" />
+                        <div className="text-[10px] uppercase font-bold text-slate-500 tracking-wider flex items-center space-x-1.5">
+                          <Gavel className="w-3 h-3 text-blue-600" />
                           <span>Court Proceedings ({eventsForSelectedDate.filter((ev) => !ev.isTask).length})</span>
                         </div>
                         {eventsForSelectedDate
@@ -963,43 +789,43 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                             <div
                               key={ev.id}
                               onClick={() => setSelectedEventForModal(ev)}
-                              className="p-3.5 bg-[#14151F] border border-[#262838] hover:border-cyan-500/40 rounded-xl cursor-pointer transition-colors space-y-2"
+                              className="p-3.5 bg-white border border-slate-200 hover:border-blue-400 rounded-xl cursor-pointer transition-colors shadow-2xs space-y-2"
                             >
                               <div className="flex items-center justify-between">
                                 <span
                                   className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
                                     ev.type === 'Hearing'
-                                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
                                       : ev.type === 'Trial'
-                                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                      : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                      : 'bg-blue-50 text-blue-700 border border-blue-200'
                                   }`}
                                 >
                                   {ev.type}
                                 </span>
-                                <span className="text-xs font-mono text-cyan-400 font-bold">
+                                <span className="text-xs font-mono text-blue-600 font-bold">
                                   {ev.time} ({ev.duration})
                                 </span>
                               </div>
 
-                              <div className="font-bold text-white text-xs leading-snug">
+                              <div className="font-bold text-slate-900 text-xs leading-snug">
                                 {ev.title}
                               </div>
 
                               {ev.matterTitle && (
-                                <div className="text-[11px] text-slate-400 truncate">
-                                  Matter: <span className="text-slate-200">{ev.matterTitle}</span>
+                                <div className="text-[11px] text-slate-500 truncate">
+                                  Matter: <span className="text-slate-800 font-medium">{ev.matterTitle}</span>
                                 </div>
                               )}
 
-                              <div className="text-[11px] text-slate-400 flex items-center space-x-1.5">
-                                <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                              <div className="text-[11px] text-slate-500 flex items-center space-x-1.5">
+                                <MapPin className="w-3.5 h-3.5 text-slate-400" />
                                 <span className="truncate">{ev.location} • {ev.courtroom}</span>
                               </div>
 
                               {ev.judge && (
-                                <div className="text-[11px] text-slate-400 flex items-center space-x-1.5">
-                                  <Gavel className="w-3.5 h-3.5 text-amber-400" />
+                                <div className="text-[11px] text-slate-500 flex items-center space-x-1.5">
+                                  <Gavel className="w-3.5 h-3.5 text-amber-600" />
                                   <span>{ev.judge}</span>
                                 </div>
                               )}
@@ -1011,8 +837,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                     {/* Synced Tasks & Milestones on this Day */}
                     {eventsForSelectedDate.filter((ev) => ev.isTask).length > 0 && (
                       <div className="space-y-2 pt-2">
-                        <div className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider flex items-center space-x-1.5">
-                          <CheckSquare className="w-3 h-3 text-emerald-400" />
+                        <div className="text-[10px] uppercase font-bold text-emerald-700 tracking-wider flex items-center space-x-1.5">
+                          <CheckSquare className="w-3 h-3 text-emerald-600" />
                           <span>Synced Tasks & Deadlines ({eventsForSelectedDate.filter((ev) => ev.isTask).length})</span>
                         </div>
                         {eventsForSelectedDate
@@ -1023,21 +849,21 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                               <div
                                 key={ev.id}
                                 onClick={() => setSelectedEventForModal(ev)}
-                                className={`p-3.5 bg-[#14151F] border rounded-xl cursor-pointer transition-all space-y-2.5 ${
+                                className={`p-3.5 bg-white border rounded-xl cursor-pointer transition-all shadow-2xs space-y-2.5 ${
                                   isDone
-                                    ? 'border-emerald-500/30 bg-emerald-950/10'
+                                    ? 'border-emerald-200 bg-emerald-50/20'
                                     : ev.taskOverdue
-                                    ? 'border-rose-500/40 bg-rose-950/10'
-                                    : 'border-[#262838] hover:border-emerald-500/40'
+                                    ? 'border-rose-200 bg-rose-50/20'
+                                    : 'border-slate-200 hover:border-emerald-400'
                                 }`}
                               >
                                 <div className="flex items-center justify-between">
                                   <div className="flex items-center space-x-1.5">
-                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
                                       Task
                                     </span>
                                     {ev.taskCategory && ev.taskCategory !== '-' && (
-                                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#202230] text-slate-300 font-mono">
+                                      <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-600 font-mono">
                                         {ev.taskCategory}
                                       </span>
                                     )}
@@ -1045,30 +871,30 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                                       isDone
-                                        ? 'bg-emerald-500/20 text-emerald-300'
+                                        ? 'bg-emerald-50 text-emerald-700'
                                         : ev.taskStatus === 'In Progress'
-                                        ? 'bg-amber-500/20 text-amber-300'
+                                        ? 'bg-amber-50 text-amber-700'
                                         : ev.taskOverdue
-                                        ? 'bg-rose-500/20 text-rose-300'
-                                        : 'bg-slate-700/50 text-slate-300'
+                                        ? 'bg-rose-50 text-rose-700'
+                                        : 'bg-slate-100 text-slate-700'
                                     }`}
                                   >
                                     {ev.taskStatus}
                                   </span>
                                 </div>
 
-                                <div className={`font-bold text-xs leading-snug ${isDone ? 'line-through text-slate-400' : 'text-white'}`}>
+                                <div className={`font-bold text-xs leading-snug ${isDone ? 'line-through text-slate-400' : 'text-slate-900'}`}>
                                   {ev.title}
                                 </div>
 
                                 {ev.matterTitle && (
-                                  <div className="text-[11px] text-slate-400 truncate">
-                                    Case: <span className="text-slate-200">{ev.matterTitle}</span> ({ev.matterNumber})
+                                  <div className="text-[11px] text-slate-500 truncate">
+                                    Case: <span className="text-slate-800 font-medium">{ev.matterTitle}</span> ({ev.matterNumber})
                                   </div>
                                 )}
 
                                 {/* Direct Task Actions inside Calendar Card */}
-                                <div className="pt-1 flex items-center justify-between border-t border-[#262838]/60">
+                                <div className="pt-1 flex items-center justify-between border-t border-slate-100">
                                   <button
                                     onClick={(e) => {
                                       e.stopPropagation();
@@ -1078,8 +904,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                                     }}
                                     className={`px-2 py-1 rounded-lg text-[10px] font-semibold flex items-center space-x-1 transition-colors ${
                                       isDone
-                                        ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-                                        : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow'
+                                        ? 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                                        : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
                                     }`}
                                   >
                                     <Check className="w-3 h-3" />
@@ -1091,7 +917,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                                       e.stopPropagation();
                                       handleTabClick('tasks');
                                     }}
-                                    className="text-[10px] text-cyan-400 hover:underline flex items-center space-x-1 font-medium"
+                                    className="text-[10px] text-blue-600 hover:underline flex items-center space-x-1 font-medium"
                                   >
                                     <span>Open in Tasks Hub</span>
                                     <ArrowUpRight className="w-3 h-3" />
@@ -1108,15 +934,15 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
             </div>
           ) : (
             /* Agenda / Court Docket & Tasks Combined List */
-            <div className="bg-[#181924] border border-[#262838] rounded-2xl p-5 shadow-xl space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#262838]">
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200">
                 <div>
-                  <h3 className="text-sm font-bold text-white">Upcoming Court Hearings & Task Deadlines</h3>
-                  <p className="text-xs text-slate-400">
+                  <h3 className="text-sm font-bold text-slate-900">Upcoming Court Hearings & Task Deadlines</h3>
+                  <p className="text-xs text-slate-500">
                     Chronological roll of judicial fixtures and synchronized task commitments.
                   </p>
                 </div>
-                <span className="text-xs text-cyan-400 font-mono font-bold">
+                <span className="text-xs text-blue-600 font-mono font-bold">
                   {mergedCalendarEvents.length} total entries
                 </span>
               </div>
@@ -1126,21 +952,21 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   <div
                     key={ev.id}
                     onClick={() => setSelectedEventForModal(ev)}
-                    className="p-4 bg-[#14151F] border border-[#262838] hover:border-cyan-500/40 rounded-xl cursor-pointer transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                    className="p-4 bg-white border border-slate-200 hover:border-blue-400 rounded-xl cursor-pointer transition-all shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4"
                   >
                     <div className="flex items-start space-x-4">
                       <div className={`p-3 rounded-xl border text-center min-w-[75px] ${
                         ev.isTask
-                          ? 'bg-emerald-950/30 text-emerald-400 border-emerald-500/30'
-                          : 'bg-cyan-950/40 text-cyan-400 border-cyan-500/30'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-blue-50 text-blue-800 border-blue-200'
                       }`}>
-                        <div className="text-[10px] uppercase font-bold text-slate-400">
+                        <div className="text-[10px] uppercase font-bold text-slate-500">
                           {new Date(ev.date).toLocaleDateString('en-US', { month: 'short' })}
                         </div>
-                        <div className="text-xl font-bold font-mono text-white">
+                        <div className="text-xl font-bold font-mono text-slate-900">
                           {new Date(ev.date).getDate()}
                         </div>
-                        <div className="text-[10px] font-mono">
+                        <div className="text-[10px] font-mono text-slate-600">
                           {ev.isTask ? 'TASK' : ev.time}
                         </div>
                       </div>
@@ -1150,41 +976,41 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
                               ev.isTask
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                                 : ev.type === 'Hearing'
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
                                 : ev.type === 'Trial'
-                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                                ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                                : 'bg-blue-50 text-blue-700 border border-blue-200'
                             }`}
                           >
                             {ev.isTask ? 'TASK DEADLINE' : ev.type}
                           </span>
                           {ev.taskCategory && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#202230] text-slate-300 font-mono">
+                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-600 font-mono">
                               {ev.taskCategory}
                             </span>
                           )}
-                          <span className="text-white font-bold text-xs">{ev.title}</span>
+                          <span className="text-slate-900 font-bold text-xs">{ev.title}</span>
                         </div>
 
-                        <div className="text-xs text-slate-300">
-                          Case: <span className="font-semibold text-white">{ev.matterTitle}</span> ({ev.matterNumber})
+                        <div className="text-xs text-slate-700">
+                          Case: <span className="font-semibold text-slate-900">{ev.matterTitle}</span> ({ev.matterNumber})
                         </div>
 
-                        <div className="text-xs text-slate-400 flex items-center space-x-3">
+                        <div className="text-xs text-slate-500 flex items-center space-x-3">
                           <span className="flex items-center space-x-1">
-                            <MapPin className="w-3.5 h-3.5 text-slate-500" />
+                            <MapPin className="w-3.5 h-3.5 text-slate-400" />
                             <span>{ev.location}</span>
                           </span>
                           {ev.judge && (
                             <span className="flex items-center space-x-1">
-                              <Gavel className="w-3.5 h-3.5 text-amber-400" />
+                              <Gavel className="w-3.5 h-3.5 text-amber-600" />
                               <span>{ev.judge}</span>
                             </span>
                           )}
                           {ev.isTask && (
-                            <span className="font-mono text-emerald-400">
+                            <span className="font-mono text-emerald-700">
                               Status: {ev.taskStatus}
                             </span>
                           )}
@@ -1199,14 +1025,14 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                             e.stopPropagation();
                             handleToggleTaskStatusFromCalendar(ev.taskId!);
                           }}
-                          className="px-3 py-1.5 bg-emerald-600/30 hover:bg-emerald-600 text-emerald-300 hover:text-white text-xs font-semibold rounded-lg border border-emerald-500/30 transition-colors"
+                          className="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white text-xs font-semibold rounded-lg border border-emerald-200 transition-colors"
                         >
                           {ev.taskStatus === 'Complete' ? 'Reopen' : 'Mark Complete'}
                         </button>
                       )}
                       <button
                         onClick={() => setSelectedEventForModal(ev)}
-                        className="px-3 py-1.5 bg-[#202230] hover:bg-cyan-600 hover:text-white text-slate-300 text-xs font-semibold rounded-lg border border-[#2d3044] transition-colors"
+                        className="px-3 py-1.5 bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-xs font-semibold rounded-lg border border-slate-200 transition-colors"
                       >
                         View Details
                       </button>
@@ -1503,36 +1329,36 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
 
       {/* Modal: Schedule Court Appearance OR Task Deadline */}
       {showNewEventModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
-          <div className="bg-[#181924] border border-[#262838] rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#262838] flex items-center justify-between bg-[#14151F]">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="flex items-center space-x-2.5">
                 {newEventScheduleType === 'task' ? (
-                  <CheckSquare className="w-5 h-5 text-emerald-400" />
+                  <CheckSquare className="w-5 h-5 text-emerald-600" />
                 ) : (
-                  <CalendarIcon className="w-5 h-5 text-cyan-400" />
+                  <CalendarIcon className="w-5 h-5 text-blue-600" />
                 )}
-                <h3 className="font-bold text-white text-sm">
+                <h3 className="font-bold text-slate-900 text-sm">
                   {newEventScheduleType === 'task' ? 'Add Task & Milestone Deadline' : 'Schedule Court Appearance / Session'}
                 </h3>
               </div>
               <button
                 onClick={() => setShowNewEventModal(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-slate-400 hover:text-slate-700 p-1"
               >
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
 
             {/* Type Switcher Tab in Modal */}
-            <div className="px-6 pt-4 pb-2 bg-[#181924] flex items-center space-x-2">
+            <div className="px-6 pt-4 pb-2 bg-white flex items-center space-x-2">
               <button
                 type="button"
                 onClick={() => setNewEventScheduleType('hearing')}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl border flex items-center justify-center space-x-1.5 transition-all ${
                   newEventScheduleType === 'hearing'
-                    ? 'bg-cyan-600/30 text-cyan-300 border-cyan-500/50 shadow'
-                    : 'bg-[#14151F] text-slate-400 border-[#262838] hover:text-white'
+                    ? 'bg-blue-50 text-blue-700 border-blue-200 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
                 }`}
               >
                 <Gavel className="w-3.5 h-3.5" />
@@ -1543,8 +1369,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                 onClick={() => setNewEventScheduleType('task')}
                 className={`flex-1 py-2 text-xs font-bold rounded-xl border flex items-center justify-center space-x-1.5 transition-all ${
                   newEventScheduleType === 'task'
-                    ? 'bg-emerald-600/30 text-emerald-300 border-emerald-500/50 shadow'
-                    : 'bg-[#14151F] text-slate-400 border-[#262838] hover:text-white'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-xs'
+                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900'
                 }`}
               >
                 <CheckSquare className="w-3.5 h-3.5" />
@@ -1554,7 +1380,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
 
             <form onSubmit={handleCreateEvent} className="p-6 space-y-4 text-xs">
               <div>
-                <label className="block text-slate-300 font-medium mb-1">
+                <label className="block text-slate-700 font-medium mb-1">
                   {newEventScheduleType === 'task' ? 'Task Title *' : 'Proceeding Title *'}
                 </label>
                 <input
@@ -1567,17 +1393,17 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   }
                   value={newEventTitle}
                   onChange={(e) => setNewEventTitle(e.target.value)}
-                  className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Associated Case</label>
+                  <label className="block text-slate-700 font-medium mb-1">Associated Case</label>
                   <select
                     value={newEventMatterId}
                     onChange={(e) => setNewEventMatterId(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                   >
                     {matters.map((m) => (
                       <option key={m.id} value={m.id}>
@@ -1588,14 +1414,14 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">
+                  <label className="block text-slate-700 font-medium mb-1">
                     {newEventScheduleType === 'task' ? 'Category' : 'Proceeding Type'}
                   </label>
                   {newEventScheduleType === 'task' ? (
                     <select
                       value={newEventTaskCategory}
                       onChange={(e) => setNewEventTaskCategory(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                     >
                       <option value="Mentions">Mentions</option>
                       <option value="Pleadings">Pleadings</option>
@@ -1610,7 +1436,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                     <select
                       value={newEventType}
                       onChange={(e) => setNewEventType(e.target.value as any)}
-                      className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                     >
                       <option value="Hearing">Hearing</option>
                       <option value="Mention">Mention</option>
@@ -1626,26 +1452,26 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">
+                  <label className="block text-slate-700 font-medium mb-1">
                     {newEventScheduleType === 'task' ? 'Due Date' : 'Date'}
                   </label>
                   <input
                     type="date"
                     value={newEventDate}
                     onChange={(e) => setNewEventDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">
+                  <label className="block text-slate-700 font-medium mb-1">
                     {newEventScheduleType === 'task' ? 'Priority' : 'Time'}
                   </label>
                   {newEventScheduleType === 'task' ? (
                     <select
                       value={newEventPriority}
                       onChange={(e) => setNewEventPriority(e.target.value as 'Normal' | 'Urgent')}
-                      className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                     >
                       <option value="Normal">Normal</option>
                       <option value="Urgent">Urgent</option>
@@ -1655,7 +1481,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                       type="time"
                       value={newEventTime}
                       onChange={(e) => setNewEventTime(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                     />
                   )}
                 </div>
@@ -1664,42 +1490,42 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
               {newEventScheduleType === 'hearing' ? (
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-slate-300 font-medium mb-1">Court / Location</label>
+                    <label className="block text-slate-700 font-medium mb-1">Court / Location</label>
                     <input
                       type="text"
                       value={newEventLocation}
                       onChange={(e) => setNewEventLocation(e.target.value)}
                       placeholder="Milimani High Court"
-                      className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 font-medium mb-1">Presiding Judge / Bench</label>
+                    <label className="block text-slate-700 font-medium mb-1">Presiding Judge / Bench</label>
                     <input
                       type="text"
                       value={newEventJudge}
                       onChange={(e) => setNewEventJudge(e.target.value)}
                       placeholder="Hon. Justice..."
-                      className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                     />
                   </div>
                 </div>
               ) : (
                 <div>
-                  <label className="block text-slate-300 font-medium mb-1">Assignee</label>
+                  <label className="block text-slate-700 font-medium mb-1">Assignee</label>
                   <input
                     type="text"
                     value={newEventAssignee}
                     onChange={(e) => setNewEventAssignee(e.target.value)}
                     placeholder="Advocate / Associate name"
-                    className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-slate-300 font-medium mb-1">
+                <label className="block text-slate-700 font-medium mb-1">
                   {newEventScheduleType === 'task' ? 'Task Notes / Instructions' : 'Notes & Prep Directives'}
                 </label>
                 <textarea
@@ -1711,24 +1537,24 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                       ? 'Key filing instructions, service proof requirements...'
                       : 'Authorities to cite, bundle copies required...'
                   }
-                  className="w-full px-3 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-white focus:outline-none focus:border-cyan-500 text-xs"
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-slate-900 focus:outline-none focus:border-blue-500 text-xs shadow-2xs"
                 />
               </div>
 
-              <div className="pt-3 border-t border-[#262838] flex items-center justify-end space-x-3">
+              <div className="pt-3 border-t border-slate-200 flex items-center justify-end space-x-3">
                 <button
                   type="button"
                   onClick={() => setShowNewEventModal(false)}
-                  className="px-4 py-2 bg-[#202230] text-slate-300 hover:text-white rounded-xl text-xs font-semibold"
+                  className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className={`px-4 py-2 text-white rounded-xl text-xs font-semibold shadow transition-all ${
+                  className={`px-4 py-2 text-white rounded-xl text-xs font-semibold shadow-xs transition-all ${
                     newEventScheduleType === 'task'
-                      ? 'bg-emerald-600 hover:bg-emerald-500'
-                      : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500'
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : 'bg-blue-600 hover:bg-blue-700'
                   }`}
                 >
                   {newEventScheduleType === 'task' ? 'Add Task & Sync to Calendar' : 'Add to Calendar'}
@@ -1741,67 +1567,67 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
 
       {/* Modal: Event or Task Detail */}
       {selectedEventForModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
-          <div className="bg-[#181924] border border-[#262838] rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[#262838]">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-2xl p-6 space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
               <div className="flex items-center space-x-2">
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
                     selectedEventForModal.isTask
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                       : selectedEventForModal.type === 'Hearing'
-                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                      ? 'bg-rose-50 text-rose-700 border border-rose-200'
                       : selectedEventForModal.type === 'Trial'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                      : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                      ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                      : 'bg-blue-50 text-blue-700 border border-blue-200'
                   }`}
                 >
                   {selectedEventForModal.isTask ? 'TASK DEADLINE' : selectedEventForModal.type}
                 </span>
                 {selectedEventForModal.taskCategory && (
-                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#202230] text-slate-300 font-mono">
+                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-slate-100 text-slate-600 font-mono">
                     {selectedEventForModal.taskCategory}
                   </span>
                 )}
                 {!selectedEventForModal.isTask && (
-                  <span className="text-xs font-mono text-cyan-400 font-bold">
+                  <span className="text-xs font-mono text-blue-600 font-bold">
                     {selectedEventForModal.time}
                   </span>
                 )}
               </div>
               <button
                 onClick={() => setSelectedEventForModal(null)}
-                className="text-slate-400 hover:text-white"
+                className="text-slate-400 hover:text-slate-700"
               >
                 <XCircle className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-white mb-1">
+              <h3 className="text-base font-bold text-slate-900 mb-1">
                 {selectedEventForModal.title}
               </h3>
-              <p className="text-xs text-slate-400">
-                Case: <span className="text-white font-medium">{selectedEventForModal.matterTitle}</span> ({selectedEventForModal.matterNumber})
+              <p className="text-xs text-slate-500">
+                Case: <span className="text-slate-800 font-medium">{selectedEventForModal.matterTitle}</span> ({selectedEventForModal.matterNumber})
               </p>
             </div>
 
             {selectedEventForModal.isTask ? (
               /* Task-Specific Detail View */
               <div className="space-y-3">
-                <div className="space-y-2 text-xs bg-[#14151F] p-3.5 rounded-xl border border-[#262838]">
-                  <div className="flex items-center justify-between text-slate-300">
+                <div className="space-y-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                  <div className="flex items-center justify-between text-slate-700">
                     <span className="flex items-center space-x-2">
-                      <CalendarIcon className="w-4 h-4 text-emerald-400" />
+                      <CalendarIcon className="w-4 h-4 text-emerald-600" />
                       <span>Due Date: {selectedEventForModal.date}</span>
                     </span>
                     <span
                       className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
                         selectedEventForModal.taskStatus === 'Complete'
-                          ? 'bg-emerald-500/20 text-emerald-300'
+                          ? 'bg-emerald-50 text-emerald-700'
                           : selectedEventForModal.taskOverdue
-                          ? 'bg-rose-500/20 text-rose-300'
-                          : 'bg-amber-500/20 text-amber-300'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-amber-50 text-amber-700'
                       }`}
                     >
                       {selectedEventForModal.taskStatus}
@@ -1809,18 +1635,18 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                   </div>
 
                   {selectedEventForModal.location && (
-                    <div className="flex items-center space-x-2 text-slate-300">
+                    <div className="flex items-center space-x-2 text-slate-600">
                       <MapPin className="w-4 h-4 text-slate-400" />
                       <span>{selectedEventForModal.location}</span>
                     </div>
                   )}
 
                   {selectedEventForModal.taskPriority && (
-                    <div className="flex items-center space-x-2 text-slate-300">
+                    <div className="flex items-center space-x-2 text-slate-600">
                       <span className="text-slate-400 font-mono">Priority:</span>
                       <span
                         className={`font-semibold ${
-                          selectedEventForModal.taskPriority === 'Urgent' ? 'text-rose-400' : 'text-slate-300'
+                          selectedEventForModal.taskPriority === 'Urgent' ? 'text-rose-600' : 'text-slate-700'
                         }`}
                       >
                         {selectedEventForModal.taskPriority}
@@ -1830,11 +1656,11 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                 </div>
 
                 {selectedEventForModal.notes && (
-                  <div className="text-xs bg-[#14151F] p-3 rounded-xl border border-[#262838]">
-                    <div className="text-[10px] uppercase font-bold text-slate-400 mb-1">
+                  <div className="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div className="text-[10px] uppercase font-bold text-slate-500 mb-1">
                       Directives & Notes
                     </div>
-                    <p className="text-slate-300 leading-relaxed">{selectedEventForModal.notes}</p>
+                    <p className="text-slate-700 leading-relaxed">{selectedEventForModal.notes}</p>
                   </div>
                 )}
 
@@ -1847,8 +1673,8 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                       }}
                       className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-colors ${
                         selectedEventForModal.taskStatus === 'Complete'
-                          ? 'bg-slate-700 hover:bg-slate-600 text-white'
-                          : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow'
+                          ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                          : 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -1864,7 +1690,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
                         setSelectedEventForModal(null);
                         handleTabClick('tasks');
                       }}
-                      className="px-3 py-2 bg-[#202230] text-cyan-400 hover:bg-cyan-950/60 rounded-xl text-xs font-semibold flex items-center space-x-1 border border-cyan-500/30"
+                      className="px-3 py-2 bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-xl text-xs font-semibold flex items-center space-x-1 border border-blue-200 transition-colors"
                     >
                       <span>Open in Tasks Hub</span>
                       <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1872,7 +1698,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
 
                     <button
                       onClick={() => setSelectedEventForModal(null)}
-                      className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-semibold"
+                      className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
                     >
                       Close
                     </button>
@@ -1882,34 +1708,34 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
             ) : (
               /* Court Hearing Detail View */
               <div className="space-y-3">
-                <div className="space-y-2 text-xs bg-[#14151F] p-3.5 rounded-xl border border-[#262838]">
-                  <div className="flex items-center space-x-2 text-slate-300">
-                    <CalendarIcon className="w-4 h-4 text-cyan-400" />
+                <div className="space-y-2 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                  <div className="flex items-center space-x-2 text-slate-700">
+                    <CalendarIcon className="w-4 h-4 text-blue-600" />
                     <span>Date: {selectedEventForModal.date} ({selectedEventForModal.duration || '1h'})</span>
                   </div>
-                  <div className="flex items-center space-x-2 text-slate-300">
+                  <div className="flex items-center space-x-2 text-slate-700">
                     <MapPin className="w-4 h-4 text-slate-400" />
                     <span>Venue: {selectedEventForModal.location} ({selectedEventForModal.courtroom})</span>
                   </div>
                   {selectedEventForModal.judge && (
-                    <div className="flex items-center space-x-2 text-slate-300">
-                      <Gavel className="w-4 h-4 text-amber-400" />
+                    <div className="flex items-center space-x-2 text-slate-700">
+                      <Gavel className="w-4 h-4 text-amber-600" />
                       <span>Presiding: {selectedEventForModal.judge}</span>
                     </div>
                   )}
                 </div>
 
                 {selectedEventForModal.notes && (
-                  <div className="text-xs bg-[#14151F] p-3 rounded-xl border border-[#262838]">
-                    <div className="text-[10px] uppercase font-bold text-slate-400 mb-1">Directives & Instructions</div>
-                    <p className="text-slate-300 leading-relaxed">{selectedEventForModal.notes}</p>
+                  <div className="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div className="text-[10px] uppercase font-bold text-slate-500 mb-1">Directives & Instructions</div>
+                    <p className="text-slate-700 leading-relaxed">{selectedEventForModal.notes}</p>
                   </div>
                 )}
 
                 <div className="pt-2 flex justify-end">
                   <button
                     onClick={() => setSelectedEventForModal(null)}
-                    className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-semibold"
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors"
                   >
                     Close
                   </button>

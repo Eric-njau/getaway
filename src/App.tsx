@@ -225,7 +225,7 @@ export default function App() {
       />
 
       {/* Main Content Pane (Screenshot 389) */}
-      <div className="flex-1 flex flex-col h-screen overflow-hidden bg-[#F0F2F5]">
+      <div className={`flex-1 flex flex-col h-screen overflow-hidden ${currentTab === 'calendar' ? 'bg-white' : 'bg-[#F0F2F5]'}`}>
         {/* Top Header Bar matching Screenshot 389 */}
         <TopHeader
           currentTenant={currentTenant}
@@ -239,7 +239,7 @@ export default function App() {
         />
 
         {/* Scrollable Work Area */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto">
+        <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto ${currentTab === 'calendar' ? 'bg-white' : ''}`}>
           {currentTab === 'dashboard' && (
             <DashboardOverview
               tenant={currentTenant}

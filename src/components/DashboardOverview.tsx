@@ -28,7 +28,14 @@ import {
   User,
   Briefcase,
   Gavel,
-  Users
+  Users,
+  Sparkles,
+  Copy,
+  Check,
+  Loader2,
+  Send,
+  ListTodo,
+  Scale
 } from 'lucide-react';
 import {
   BarChart,
@@ -42,6 +49,7 @@ import {
   ResponsiveContainer
 } from 'recharts';
 import { Tenant, User as UserType, Matter, TrustTransaction, TimeEntry } from '../types';
+import { useLanguage } from '../context/LanguageContext';
 
 interface DashboardOverviewProps {
   tenant: Tenant;
@@ -68,6 +76,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   onOpenNewTrustTx,
   onOpenOnboardingModal,
 }) => {
+  const { t, language } = useLanguage();
+
   // Live Date & Time State (Screenshot 389)
   const [currentDateTime, setCurrentDateTime] = useState('');
   const [isClockedIn, setIsClockedIn] = useState(false);
@@ -91,30 +101,35 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
-      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      const dayName = days[now.getDay()];
-      const dayNum = now.getDate();
-      const getOrdinal = (n: number) => {
-        const s = ['th', 'st', 'nd', 'rd'];
-        const v = n % 100;
-        return s[(v - 20) % 10] || s[v] || s[0];
+      const localeMap: Record<string, string> = {
+        English: 'en-US',
+        Kiswahili: 'sw-KE',
+        Español: 'es-ES',
+        Français: 'fr-FR',
+        Deutsch: 'de-DE',
       };
-      const months = [
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'
-      ];
-      const monthName = months[now.getMonth()];
-      const year = now.getFullYear();
-      const pad = (n: number) => n.toString().padStart(2, '0');
-      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+      const locale = localeMap[language] || 'en-US';
 
-      setCurrentDateTime(`${dayName} ${dayNum}${getOrdinal(dayNum)} ${monthName} - ${year}, Time ${timeStr}`);
+      try {
+        const dayName = now.toLocaleDateString(locale, { weekday: 'long' });
+        const dayNum = now.getDate();
+        const monthName = now.toLocaleDateString(locale, { month: 'long' });
+        const year = now.getFullYear();
+        const pad = (n: number) => n.toString().padStart(2, '0');
+        const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+        const timeLabel = t('dashboard.time', 'Time');
+
+        setCurrentDateTime(`${dayName} ${dayNum} ${monthName} - ${year}, ${timeLabel} ${timeStr}`);
+      } catch {
+        const pad = (n: number) => n.toString().padStart(2, '0');
+        setCurrentDateTime(`${now.toDateString()}, ${t('dashboard.time', 'Time')} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`);
+      }
     };
 
     updateTime();
     const interval = setInterval(updateTime, 1000);
     return () => clearInterval(interval);
-  }, []);
+  }, [language, t]);
 
   // Clock in timer effect
   useEffect(() => {
@@ -158,40 +173,180 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   // Modal states
   const [selectedMatterForModal, setSelectedMatterForModal] = useState<Matter | null>(null);
   const [showChatModal, setShowChatModal] = useState(false);
-  const [chatMessages, setChatMessages] = useState([
-    { sender: 'bot', text: 'Hello! I am your CityCloud Legal Assistant. How can I assist with your law practice today?' },
-  ]);
+  const [isThinking, setIsThinking] = useState(false);
+  const chatBottomRef = React.useRef<HTMLDivElement>(null);
+
+  interface AssistantMessage {
+    id: string;
+    sender: 'user' | 'bot';
+    text: string;
+    time: string;
+  }
+
+  const [chatMessages, setChatMessages] = useState<AssistantMessage[]>([]);
   const [inputChatText, setInputChatText] = useState('');
 
-  const handleSendChat = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputChatText.trim()) return;
-    const userMsg = inputChatText.trim();
-    setChatMessages((prev) => [...prev, { sender: 'user', text: userMsg }]);
-    setInputChatText('');
-    setTimeout(() => {
-      setChatMessages((prev) => [
-        ...prev,
-        {
-          sender: 'bot',
-          text: `I've analyzed your query regarding "${userMsg}". All docket records, IOLTA balances, and conflict clearances for ${tenant.firmName} are verified and compliant with jurisdiction ethics guidelines.`,
-        },
-      ]);
-    }, 600);
+  const getDirectClientAnswer = (prompt: string): string => {
+    const lower = prompt.toLowerCase();
+    if (lower.includes('iolta') || lower.includes('escrow') || lower.includes('trust')) {
+      return 'An IOLTA account holds client trust funds segregated from operating funds. Monthly three-way reconciliation requires the bank statement, cash ledger, and the total of all client subledgers to match identically.';
+    }
+    if (lower.includes('case') || lower.includes('matter') || lower.includes('docket')) {
+      return `Current active matters include:
+• Lucy vs James Custody (Family Division)
+• NOVA3 Land Dispute (Commercial Division)
+• Apex & Sterling Merger (Corporate Advisory)
+• Kiprop Estate Succession (Probate & Administration)`;
+    }
+    if (lower.includes('ledes') || lower.includes('bill') || lower.includes('invoice')) {
+      return 'LEDES 1998B utilizes UTBMS standardized activity codes (e.g., A100 for research, A103 for document drafting, A106 for court appearances) for electronic legal billing.';
+    }
+    if (lower.includes('motion') || lower.includes('stay') || lower.includes('injunction')) {
+      return `Statutory grounds for an urgent motion / interim injunction:
+1. Prima facie case with high probability of success.
+2. Irreparable injury not compensable by damages.
+3. Balance of convenience favoring the preservation of status quo.`;
+    }
+    return `All related dockets, filings, and practice rules are verified and up to date for ${tenant.firmName}.`;
   };
 
-  // To-Do list state
-  const [toDoItems, setToDoItems] = useState([
-    { id: 1, text: 'File notice of motion for NOVA3 land grabbing', status: 'In Progress', endDate: '02.15.2025', done: false },
-    { id: 2, text: 'Reconcile IOLTA escrow client subledgers for ABSA', status: 'Pending', endDate: '02.20.2025', done: false },
-    { id: 3, text: 'Prepare mediation dossier for Lucy vs James custody', status: 'Completed', endDate: '02.05.2025', done: true },
-    { id: 4, text: 'Transmit LEDES 1998B invoice batch to insurance carrier', status: 'In Progress', endDate: '02.28.2025', done: false },
-  ]);
+  interface ToDoItem {
+    id: number;
+    text: string;
+    status: string;
+    endDate: string;
+    done: boolean;
+  }
+
+  // To-Do list state with localStorage persistence
+  const [toDoItems, setToDoItems] = useState<ToDoItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('vanotechies_todo_items');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [
+      { id: 1, text: 'File notice of motion for NOVA3 land grabbing', status: 'In Progress', endDate: '02.15.2025', done: false },
+      { id: 2, text: 'Reconcile IOLTA escrow client subledgers for ABSA', status: 'Pending', endDate: '02.20.2025', done: false },
+      { id: 3, text: 'Prepare mediation dossier for Lucy vs James custody', status: 'Completed', endDate: '02.05.2025', done: true },
+      { id: 4, text: 'Transmit LEDES 1998B invoice batch to insurance carrier', status: 'In Progress', endDate: '02.28.2025', done: false },
+    ];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('vanotechies_todo_items', JSON.stringify(toDoItems));
+    } catch (e) {}
+  }, [toDoItems]);
+
+  useEffect(() => {
+    if (showChatModal) {
+      chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [chatMessages, isThinking, showChatModal]);
+
+  const handleSendChat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const promptToSend = inputChatText.trim();
+    if (!promptToSend || isThinking) return;
+
+    const userMessage: AssistantMessage = {
+      id: `usr-${Date.now()}`,
+      sender: 'user',
+      text: promptToSend,
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setChatMessages((prev) => [...prev, userMessage]);
+    setInputChatText('');
+    setIsThinking(true);
+
+    try {
+      const res = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: promptToSend,
+          chatHistory: chatMessages.slice(-8).map((m) => ({
+            sender: m.sender,
+            text: m.text,
+          })),
+        }),
+      });
+
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+
+      const botMessage: AssistantMessage = {
+        id: `bot-${Date.now()}`,
+        sender: 'bot',
+        text: data.text || getDirectClientAnswer(promptToSend),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+
+      setChatMessages((prev) => [...prev, botMessage]);
+    } catch (err) {
+      const botMessage: AssistantMessage = {
+        id: `bot-${Date.now()}`,
+        sender: 'bot',
+        text: getDirectClientAnswer(promptToSend),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      };
+      setChatMessages((prev) => [...prev, botMessage]);
+    } finally {
+      setIsThinking(false);
+    }
+  };
+
+  const renderInlineStyles = (str: string) => {
+    const parts = str.split(/(\*\*.*?\*\*|\*.*?\*)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={i} className="font-bold text-slate-900">{part.slice(2, -2)}</strong>;
+      }
+      if (part.startsWith('*') && part.endsWith('*')) {
+        return <em key={i} className="italic text-slate-700">{part.slice(1, -1)}</em>;
+      }
+      return part;
+    });
+  };
+
+  const renderFormattedText = (text: string) => {
+    return text.split('\n').map((line, lIdx) => {
+      if (line.startsWith('```')) return null;
+      if (line.startsWith('### ')) {
+        return (
+          <h4 key={lIdx} className="font-bold text-slate-900 text-xs mt-1.5 mb-0.5 border-b border-slate-100 pb-0.5">
+            {line.replace('### ', '')}
+          </h4>
+        );
+      }
+      if (line.startsWith('- ') || line.startsWith('• ')) {
+        const content = line.replace(/^[-•]\s+/, '');
+        return (
+          <div key={lIdx} className="flex items-start space-x-1.5 my-0.5 ml-1">
+            <span className="text-cyan-600 font-bold">•</span>
+            <span>{renderInlineStyles(content)}</span>
+          </div>
+        );
+      }
+      if (/^\d+\.\s+/.test(line)) {
+        return (
+          <div key={lIdx} className="my-0.5 ml-1 flex items-start space-x-1.5">
+            <span className="text-blue-600 font-bold">{line.match(/^\d+\./)?.[0]}</span>
+            <span>{renderInlineStyles(line.replace(/^\d+\.\s+/, ''))}</span>
+          </div>
+        );
+      }
+      if (!line.trim()) return <div key={lIdx} className="h-1" />;
+      return <p key={lIdx} className="my-0.5">{renderInlineStyles(line)}</p>;
+    });
+  };
+
   const [newToDoText, setNewToDoText] = useState('');
   const [showAddToDoModal, setShowAddToDoModal] = useState(false);
 
   const toggleToDoDone = (id: number) => {
-    setToDoItems((prev) =>
+    setToDoItems((prev: any[]) =>
       prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item))
     );
   };
@@ -199,7 +354,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const handleAddToDo = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newToDoText.trim()) return;
-    setToDoItems((prev) => [
+    setToDoItems((prev: any[]) => [
       {
         id: Date.now(),
         text: newToDoText.trim(),
@@ -443,47 +598,16 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             }`}
           >
             <Clock className="w-3.5 h-3.5" />
-            <span>{isClockedIn ? `Clock Out (${formatTimerDuration(clockInDurationSeconds)})` : 'Clock In'}</span>
+            <span>{isClockedIn ? `${t('dashboard.clock_out', 'Clock Out')} (${formatTimerDuration(clockInDurationSeconds)})` : t('dashboard.clock_in', 'Clock In')}</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Promo Action Banner Buttons (Screenshot 389) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* Red: Buy Now */}
-          <button
-            onClick={() => onNavigate('billing')}
-            className="px-4 py-2 rounded-md bg-[#D93829] hover:bg-[#C22E20] text-white text-xs font-bold tracking-wide transition-colors shadow-xs flex items-center space-x-1.5"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            <span>Buy Now</span>
-          </button>
-
-          {/* Green: Start Free 14-Day Trial */}
-          {onOpenOnboardingModal && (
-            <button
-              onClick={onOpenOnboardingModal}
-              className="px-4 py-2 rounded-md bg-[#00A65A] hover:bg-[#008D4C] text-white text-xs font-bold tracking-wide transition-colors shadow-xs flex items-center space-x-1.5"
-            >
-              <CheckCircle className="w-3.5 h-3.5" />
-              <span>Start Free 14-Day Trial</span>
-            </button>
-          )}
-
-          {/* Blue: Request Virtual Demo */}
-          <button
-            onClick={() => onNavigate('scaling')}
-            className="px-4 py-2 rounded-md bg-[#0073B7] hover:bg-[#005B91] text-white text-xs font-bold tracking-wide transition-colors shadow-xs flex items-center space-x-1.5"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Request Virtual Demo</span>
-          </button>
-        </div>
-
+      {/* 2. Currency Switcher Controls */}
+      <div className="flex items-center justify-end gap-2.5 pt-1">
         {/* Currency Switcher (Defaults to KES from screenshot) */}
         <div className="flex items-center space-x-1 bg-white border border-slate-200 rounded-md p-1 shadow-2xs text-xs font-mono">
-          <span className="text-[10px] text-slate-400 uppercase px-1 font-sans">Currency:</span>
+          <span className="text-[10px] text-slate-400 uppercase px-1 font-sans">{t('dashboard.currency', 'Currency')}:</span>
           <button
             onClick={() => setCurrency('KES')}
             className={`px-2 py-0.5 rounded text-xs font-bold transition-colors ${
@@ -520,12 +644,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(0)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Invoice Today</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.invoice_today', 'Invoice Today')}</div>
               <button
                 onClick={() => onNavigate('billing')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -538,12 +662,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(0)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Payment Today</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.payment_today', 'Payment Today')}</div>
               <button
                 onClick={() => onNavigate('trust')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -556,12 +680,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(24742397.2)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Paid Amount</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.paid_amount', 'Paid Amount')}</div>
               <button
                 onClick={() => onNavigate('trust')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -574,12 +698,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(41496560.8)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Due Amount</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.due_amount', 'Due Amount')}</div>
               <button
                 onClick={() => onNavigate('billing')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -599,12 +723,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(0)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Income Today</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.income_today', 'Income Today')}</div>
               <button
                 onClick={() => onNavigate('trust')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -619,12 +743,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(0)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Expense Today</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.expense_today', 'Expense Today')}</div>
               <button
                 onClick={() => onNavigate('billing')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -639,12 +763,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(23042397.2)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Total Income</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.total_income', 'Total Income')}</div>
               <button
                 onClick={() => onNavigate('trust')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -659,12 +783,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   {fmt(14263272.0)}
                 </span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Total Expense</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.total_expense', 'Total Expense')}</div>
               <button
                 onClick={() => onNavigate('billing')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -680,12 +804,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 <Server className="w-4 h-4 text-rose-600" />
                 <span className="text-xs font-bold text-slate-900 font-mono">1</span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">In Progress Task</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.in_progress_task', 'In Progress Task')}</div>
               <button
                 onClick={() => onNavigate('matters')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -696,12 +820,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 <Ticket className="w-4 h-4 text-rose-600" />
                 <span className="text-xs font-bold text-slate-900 font-mono">1</span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">Open Tickets</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.open_tickets', 'Open Tickets')}</div>
               <button
                 onClick={() => onNavigate('matters')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -712,12 +836,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 <Folder className="w-4 h-4 text-rose-600" />
                 <span className="text-xs font-bold text-slate-900 font-mono">12</span>
               </div>
-              <div className="text-[11px] text-slate-500 font-medium">In Progress Cases</div>
+              <div className="text-[11px] text-slate-500 font-medium">{t('dashboard.in_progress_cases', 'In Progress Cases')}</div>
               <button
                 onClick={() => onNavigate('matters')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium flex items-center space-x-1 pt-1"
               >
-                <span>More info</span>
+                <span>{t('dashboard.more_info', 'More info')}</span>
                 <ChevronRight className="w-3 h-3" />
               </button>
             </div>
@@ -730,12 +854,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         {/* Grey Status Tab Pills */}
         <div className="flex flex-wrap items-center border-b border-slate-200 bg-[#EBF0F5]/60 text-xs font-medium">
           {[
-            { id: 'cases', label: 'Overdue Cases(17)' },
-            { id: 'tasks', label: 'Overdue Tasks(16)' },
-            { id: 'invoices', label: 'Overdue Invoice(39)' },
-            { id: 'estimate', label: 'Expired Estimate(0)' },
-            { id: 'bugs', label: 'Unconfirmed Bugs(0)' },
-            { id: 'opportunities', label: 'Overdue Opportunities(3)' },
+            { id: 'cases', label: `${t('dashboard.overdue_cases', 'Overdue Cases')}(17)` },
+            { id: 'tasks', label: `${t('dashboard.overdue_tasks', 'Overdue Tasks')}(16)` },
+            { id: 'invoices', label: `${t('dashboard.overdue_invoices', 'Overdue Invoice')}(39)` },
+            { id: 'estimate', label: `${t('dashboard.expired_estimates', 'Expired Estimate')}(0)` },
+            { id: 'bugs', label: `${t('dashboard.unconfirmed_bugs', 'Unconfirmed Bugs')}(0)` },
+            { id: 'opportunities', label: `${t('dashboard.overdue_opportunities', 'Overdue Opportunities')}(3)` },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -755,31 +879,31 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-x divide-y lg:divide-y-0 divide-slate-100 p-2 sm:p-3 text-center">
           <div className="p-2">
             <div className="text-base sm:text-lg font-bold text-slate-900 font-mono">5</div>
-            <div className="text-[10px] text-slate-500 font-medium">Complete Cases</div>
+            <div className="text-[10px] text-slate-500 font-medium">{t('dashboard.complete_cases', 'Complete Cases')}</div>
           </div>
           <div className="p-2">
             <div className="text-base sm:text-lg font-bold text-slate-900 font-mono">2</div>
-            <div className="text-[10px] text-slate-500 font-medium">Complete Tasks</div>
+            <div className="text-[10px] text-slate-500 font-medium">{t('dashboard.complete_tasks', 'Complete Tasks')}</div>
           </div>
           <div className="p-2">
             <div className="text-xs sm:text-sm font-bold text-slate-900 font-mono truncate">
               {fmt(66238958.0)}
             </div>
-            <div className="text-[10px] text-slate-500 font-medium">Total Invoice Amount</div>
+            <div className="text-[10px] text-slate-500 font-medium">{t('dashboard.total_invoice_amount', 'Total Invoice Amount')}</div>
           </div>
           <div className="p-2">
             <div className="text-xs sm:text-sm font-bold text-slate-900 font-mono truncate">
               {fmt(0)}
             </div>
-            <div className="text-[10px] text-slate-500 font-medium">Total Estimate</div>
+            <div className="text-[10px] text-slate-500 font-medium">{t('dashboard.total_estimate', 'Total Estimate')}</div>
           </div>
           <div className="p-2">
             <div className="text-base sm:text-lg font-bold text-slate-900 font-mono">0</div>
-            <div className="text-[10px] text-slate-500 font-medium">Resolved Bugs</div>
+            <div className="text-[10px] text-slate-500 font-medium">{t('dashboard.resolved_bugs', 'Resolved Bugs')}</div>
           </div>
           <div className="p-2">
             <div className="text-base sm:text-lg font-bold text-slate-900 font-mono">0</div>
-            <div className="text-[10px] text-slate-500 font-medium">Won Opportunities</div>
+            <div className="text-[10px] text-slate-500 font-medium">{t('dashboard.won_opportunities', 'Won Opportunities')}</div>
           </div>
         </div>
       </div>
@@ -793,12 +917,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card L1: Recent Activities (Screenshot 390) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Recent Activities</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.recent_activities', 'Recent Activities')}</h2>
               <button
                 onClick={() => onNavigate('matters')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium"
               >
-                View all
+                {t('dashboard.view_all', 'View all')}
               </button>
             </div>
 
@@ -825,10 +949,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card L2: Goal Reports (Screenshot 391, Recharts Bar Chart with angled labels) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Goal Reports</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.goal_reports', 'Goal Reports')}</h2>
 
               <div className="flex items-center space-x-1.5 text-xs">
-                <span className="text-slate-500 text-[11px]">Select Month *</span>
+                <span className="text-slate-500 text-[11px]">{t('dashboard.select_month', 'Select Month *')}</span>
                 <div className="relative">
                   <input
                     type="month"
@@ -838,7 +962,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   />
                 </div>
                 <button className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold transition-colors">
-                  Search
+                  {t('dashboard.search', 'Search')}
                 </button>
               </div>
             </div>
@@ -869,12 +993,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card L3: Recently Paid Invoices (Screenshot 392) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Recently Paid Invoices</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.recently_paid_invoices', 'Recently Paid Invoices')}</h2>
               <button
                 onClick={() => onNavigate('billing')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium"
               >
-                View all
+                {t('dashboard.view_all', 'View all')}
               </button>
             </div>
 
@@ -899,7 +1023,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
                     {!isCollapsed && (
                       <div className="mt-1.5 pl-2 text-[11px] text-slate-500 flex items-center justify-between border-l-2 border-cyan-400">
-                        <span>Client: <strong className="text-slate-700">{inv.client}</strong></span>
+                        <span>{t('dashboard.client', 'Client')}: <strong className="text-slate-700">{inv.client}</strong></span>
                         <span className="font-mono">{inv.date}</span>
                       </div>
                     )}
@@ -909,20 +1033,20 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             </div>
 
             <div className="p-3 bg-slate-50/60 border-t border-slate-100 text-right text-xs text-slate-600 font-mono">
-              Total Receipts: <strong className="text-slate-900 font-bold">{fmt(198000)}</strong>
+              {t('dashboard.total_receipts', 'Total Receipts')}: <strong className="text-slate-900 font-bold">{fmt(198000)}</strong>
             </div>
           </div>
 
           {/* Card L4: Announcements (Screenshot 393) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Announcements</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.announcements', 'Announcements')}</h2>
               <button
                 onClick={() => setShowAddAnnouncementModal(true)}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-bold flex items-center space-x-1"
               >
                 <Plus className="w-3 h-3" />
-                <span>Add Notice</span>
+                <span>{t('dashboard.add_notice', 'Add Notice')}</span>
               </button>
             </div>
 
@@ -942,10 +1066,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card L5: Expense Report (Screenshot 393: Recharts Area Chart across 12 months with peak in July) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Expense Report</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.expense_report', 'Expense Report')}</h2>
 
               <div className="flex items-center space-x-1.5 text-xs">
-                <span className="text-slate-500 text-[11px]">Select Year *</span>
+                <span className="text-slate-500 text-[11px]">{t('dashboard.select_year', 'Select Year *')}</span>
                 <input
                   type="number"
                   value={expenseYear}
@@ -953,7 +1077,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700"
                 />
                 <button className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold transition-colors">
-                  Search
+                  {t('dashboard.search', 'Search')}
                 </button>
               </div>
             </div>
@@ -992,10 +1116,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card L6: Income Reports (Screenshot 394: Recharts Area Chart with peak in July) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Income Reports</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.income_reports', 'Income Reports')}</h2>
 
               <div className="flex items-center space-x-1.5 text-xs">
-                <span className="text-slate-500 text-[11px]">Select Year *</span>
+                <span className="text-slate-500 text-[11px]">{t('dashboard.select_year', 'Select Year *')}</span>
                 <input
                   type="number"
                   value={incomeYear}
@@ -1003,7 +1127,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700"
                 />
                 <button className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold transition-colors">
-                  Search
+                  {t('dashboard.search', 'Search')}
                 </button>
               </div>
             </div>
@@ -1047,12 +1171,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card R1: My Case (Screenshot 390, Overdue Badges + Dates) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">My Case</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.my_case', 'My Case')}</h2>
               <button
                 onClick={() => onNavigate('cases')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium"
               >
-                View all
+                {t('dashboard.view_all', 'View all')}
               </button>
             </div>
 
@@ -1060,8 +1184,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#FAFBFD] text-slate-500 font-bold border-b border-slate-100">
                   <tr>
-                    <th className="py-2.5 px-4 font-semibold">Case Name</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">End Date</th>
+                    <th className="py-2.5 px-4 font-semibold">{t('dashboard.case_name', 'Case Name')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">{t('dashboard.end_date', 'End Date')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1084,7 +1208,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                           <div className="inline-flex items-center space-x-1.5">
                             {c.isOverdue && (
                               <span className="px-2 py-0.5 rounded-sm bg-rose-600 text-white font-bold text-[10px]">
-                                Overdue
+                                {t('dashboard.overdue', 'Overdue')}
                               </span>
                             )}
                             <span className="font-mono text-slate-600 text-xs">{c.endDate}</span>
@@ -1101,7 +1225,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card R2: Finance Overview (Screenshot 391, Annual KPI + Comparison Area Chart) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Finance Overview</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.finance_overview', 'Finance Overview')}</h2>
 
               <div className="flex items-center space-x-1.5 text-xs">
                 <input
@@ -1111,7 +1235,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700"
                 />
                 <button className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold transition-colors">
-                  Search
+                  {t('dashboard.search', 'Search')}
                 </button>
               </div>
             </div>
@@ -1120,15 +1244,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
               <div className="p-2 bg-slate-50 rounded-md border border-slate-100">
                 <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">{fmt(50000)}</div>
-                <div className="text-[10px] text-slate-500 font-sans mt-0.5">Total Annual Income</div>
+                <div className="text-[10px] text-slate-500 font-sans mt-0.5">{t('dashboard.total_annual_income', 'Total Annual Income')}</div>
               </div>
               <div className="p-2 bg-slate-50 rounded-md border border-slate-100">
                 <div className="text-xs sm:text-sm font-bold text-slate-900 truncate">{fmt(3000)}</div>
-                <div className="text-[10px] text-slate-500 font-sans mt-0.5">Total Annual Expense</div>
+                <div className="text-[10px] text-slate-500 font-sans mt-0.5">{t('dashboard.total_annual_expense', 'Total Annual Expense')}</div>
               </div>
               <div className="p-2 bg-slate-50 rounded-md border border-slate-100">
                 <div className="text-xs sm:text-sm font-bold text-emerald-700 truncate">{fmt(47000)}</div>
-                <div className="text-[10px] text-slate-500 font-sans mt-0.5">Total Annual Profit</div>
+                <div className="text-[10px] text-slate-500 font-sans mt-0.5">{t('dashboard.total_annual_profit', 'Total Annual Profit')}</div>
               </div>
             </div>
 
@@ -1141,7 +1265,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   onChange={(e) => setShowExpenseLine(e.target.checked)}
                   className="rounded text-cyan-500 focus:ring-cyan-500"
                 />
-                <span className="text-slate-700 font-medium text-xs">Expense</span>
+                <span className="text-slate-700 font-medium text-xs">{t('dashboard.expense_today', 'Expense')}</span>
               </label>
 
               <label className="flex items-center space-x-1.5 cursor-pointer">
@@ -1151,7 +1275,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   onChange={(e) => setShowIncomeLine(e.target.checked)}
                   className="rounded text-emerald-500 focus:ring-emerald-500"
                 />
-                <span className="text-slate-700 font-medium text-xs">Income</span>
+                <span className="text-slate-700 font-medium text-xs">{t('dashboard.income_today', 'Income')}</span>
               </label>
             </div>
 
@@ -1196,10 +1320,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card R3: Income Vs Expense Month Selector */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Income Vs Expense</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.income_vs_expense', 'Income Vs Expense')}</h2>
 
               <div className="flex items-center space-x-1.5 text-xs">
-                <span className="text-slate-500 text-[11px]">Select Month *</span>
+                <span className="text-slate-500 text-[11px]">{t('dashboard.select_month', 'Select Month *')}</span>
                 <input
                   type="month"
                   value={incomeVsExpenseMonth}
@@ -1207,22 +1331,22 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   className="pl-2 pr-6 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700"
                 />
                 <button className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold transition-colors">
-                  Search
+                  {t('dashboard.search', 'Search')}
                 </button>
               </div>
             </div>
 
             <div className="p-3 bg-slate-50 rounded-md border border-slate-100 flex items-center justify-between text-xs font-mono">
               <div>
-                <span className="text-[10px] text-slate-400 block font-sans uppercase">Recorded Inflow</span>
+                <span className="text-[10px] text-slate-400 block font-sans uppercase">{t('dashboard.recorded_inflow', 'Recorded Inflow')}</span>
                 <span className="font-bold text-emerald-600 text-sm">{fmt(50000)}</span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 block font-sans uppercase">Operating Outflow</span>
+                <span className="text-[10px] text-slate-400 block font-sans uppercase">{t('dashboard.operating_outflow', 'Operating Outflow')}</span>
                 <span className="font-bold text-rose-600 text-sm">{fmt(3000)}</span>
               </div>
               <div>
-                <span className="text-[10px] text-slate-400 block font-sans uppercase">Net Margin</span>
+                <span className="text-[10px] text-slate-400 block font-sans uppercase">{t('dashboard.net_margin', 'Net Margin')}</span>
                 <span className="font-bold text-slate-900 text-sm">{fmt(47000)}</span>
               </div>
             </div>
@@ -1231,12 +1355,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card R4: My Tasks (Screenshot 392, Progress Bar + Overdue Badges) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">My Tasks</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.my_tasks', 'My Tasks')}</h2>
               <button
                 onClick={() => onNavigate('matters')}
                 className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium"
               >
-                View all
+                {t('dashboard.view_all', 'View all')}
               </button>
             </div>
 
@@ -1244,34 +1368,34 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#FAFBFD] text-slate-500 font-bold border-b border-slate-100">
                   <tr>
-                    <th className="py-2.5 px-4 font-semibold">Task Name</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">End Date</th>
+                    <th className="py-2.5 px-4 font-semibold">{t('dashboard.task_name', 'Task Name')}</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">{t('dashboard.end_date', 'End Date')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {myTasks.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-50/80 transition-colors">
+                  {myTasks.map((tItem) => (
+                    <tr key={tItem.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="py-2.5 px-4">
                         <div className="flex items-center space-x-2">
                           <input
                             type="checkbox"
-                            checked={t.checked}
-                            onChange={() => toggleTaskChecked(t.id)}
+                            checked={tItem.checked}
+                            onChange={() => toggleTaskChecked(tItem.id)}
                             className="rounded text-cyan-600 focus:ring-cyan-500"
                           />
                           <div className="min-w-0">
                             <span
                               className={`font-medium block truncate ${
-                                t.checked ? 'line-through text-slate-400' : 'text-slate-900'
+                                tItem.checked ? 'line-through text-slate-400' : 'text-slate-900'
                               }`}
                             >
-                              {t.title}
+                              {tItem.title}
                             </span>
                             {/* Blue Progress Bar (Screenshot 392) */}
                             <div className="w-28 bg-slate-200 rounded-full h-1.5 mt-1 overflow-hidden">
                               <div
                                 className="bg-cyan-500 h-1.5 rounded-full"
-                                style={{ width: `${t.progress}%` }}
+                                style={{ width: `${tItem.progress}%` }}
                               />
                             </div>
                           </div>
@@ -1279,12 +1403,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                       </td>
                       <td className="py-2.5 px-4 text-right">
                         <div className="inline-flex items-center space-x-1.5">
-                          {t.isOverdue && (
+                          {tItem.isOverdue && (
                             <span className="px-2 py-0.5 rounded-sm bg-rose-600 text-white font-bold text-[10px]">
-                              Overdue
+                              {t('dashboard.overdue', 'Overdue')}
                             </span>
                           )}
-                          <span className="font-mono text-slate-600 text-xs">{t.endDate}</span>
+                          <span className="font-mono text-slate-600 text-xs">{tItem.endDate}</span>
                         </div>
                       </td>
                     </tr>
@@ -1298,13 +1422,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <h2 className="text-sm font-bold text-slate-900 tracking-tight">To Do List</h2>
+                <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.to_do_list', 'To Do List')}</h2>
                 <span className="text-slate-300">|</span>
                 <button
                   onClick={() => onNavigate('tasks')}
                   className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium"
                 >
-                  View all
+                  {t('dashboard.view_all', 'View all')}
                 </button>
               </div>
 
@@ -1314,7 +1438,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center space-x-1"
               >
                 <Plus className="w-3 h-3" />
-                <span>Add new</span>
+                <span>{t('dashboard.add_new', 'Add new')}</span>
               </button>
             </div>
 
@@ -1322,9 +1446,9 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <table className="w-full text-xs text-left">
                 <thead className="bg-[#FAFBFD] text-slate-500 font-bold border-b border-slate-100">
                   <tr>
-                    <th className="py-2 px-3 font-semibold">What To Do</th>
-                    <th className="py-2 px-3 font-semibold">Status</th>
-                    <th className="py-2 px-3 font-semibold text-right">End Date</th>
+                    <th className="py-2 px-3 font-semibold">{t('dashboard.what_to_do', 'What To Do')}</th>
+                    <th className="py-2 px-3 font-semibold">{t('dashboard.status', 'Status')}</th>
+                    <th className="py-2 px-3 font-semibold text-right">{t('dashboard.end_date', 'End Date')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1355,7 +1479,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                               : 'bg-amber-100 text-amber-700'
                           }`}
                         >
-                          {item.done ? 'Completed' : item.status}
+                          {item.done ? t('dashboard.completed', 'Completed') : item.status}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono text-slate-600 text-xs">
@@ -1371,10 +1495,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {/* Card R6: Payments Report (Screenshot 395) */}
           <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Payments Report</h2>
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">{t('dashboard.payments_report', 'Payments Report')}</h2>
 
               <div className="flex items-center space-x-1.5 text-xs">
-                <span className="text-slate-500 text-[11px]">Select Year *</span>
+                <span className="text-slate-500 text-[11px]">{t('dashboard.select_year', 'Select Year *')}</span>
                 <input
                   type="number"
                   value={paymentsYear}
@@ -1382,7 +1506,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   className="w-16 px-2 py-1 bg-slate-50 border border-slate-200 rounded text-xs text-slate-700"
                 />
                 <button className="px-2.5 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold transition-colors">
-                  Search
+                  {t('dashboard.search', 'Search')}
                 </button>
               </div>
             </div>
@@ -1425,7 +1549,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         <button
           onClick={() => setShowChatModal(!showChatModal)}
           className="relative w-14 h-14 rounded-full bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-2xl flex items-center justify-center hover:scale-105 active:scale-95 transition-all ring-4 ring-white/80"
-          title="Open AI Legal Assistant & Support"
+          title="Open Vano-Techies LLP Assistant & Support"
         >
           <MessageSquare className="w-6 h-6" />
           <span className="absolute top-0 right-0 w-3.5 h-3.5 bg-emerald-500 rounded-full ring-2 ring-white animate-ping" />
@@ -1433,63 +1557,93 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         </button>
 
         {showChatModal && (
-          <div className="absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col h-[460px] animate-in fade-in zoom-in-95">
-            {/* Chat Header */}
-            <div className="p-4 bg-gradient-to-r from-cyan-600 to-blue-700 text-white flex items-center justify-between">
+          <div className="absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col h-[480px] animate-in fade-in zoom-in-95">
+            {/* Chatbot Header */}
+            <div className="p-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white flex items-center justify-between shadow-xs">
               <div className="flex items-center space-x-2.5">
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center font-bold text-sm">
-                  ⚖️
+                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-sm shadow-inner">
+                  💬
                 </div>
                 <div>
-                  <div className="font-bold text-sm">CityCloud Legal Assistant</div>
-                  <div className="text-[10px] text-cyan-200 flex items-center space-x-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    <span>Active • Multi-Tenant RLS Bound</span>
+                  <div className="font-bold text-sm">Vano-Techies Assistant</div>
+                  <div className="text-[10px] text-blue-100 flex items-center space-x-1.5">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>Online</span>
                   </div>
                 </div>
               </div>
               <button
                 onClick={() => setShowChatModal(false)}
-                className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/20"
+                className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/20 transition-colors"
+                title="Close Chat"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Messages body */}
-            <div className="flex-1 p-3.5 overflow-y-auto space-y-2.5 text-xs bg-slate-50/60">
-              {chatMessages.map((m, idx) => (
-                <div
-                  key={idx}
-                  className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                >
+            <div className="flex-1 p-3.5 overflow-y-auto space-y-3 text-xs bg-slate-50/70">
+              {chatMessages.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 space-y-2">
+                  <div className="w-10 h-10 rounded-full bg-slate-200/70 flex items-center justify-center text-slate-500">
+                    <MessageSquare className="w-5 h-5 text-slate-500" />
+                  </div>
+                  <p className="text-xs font-medium text-slate-600">Ask any question to get an immediate direct answer.</p>
+                </div>
+              ) : (
+                chatMessages.map((m) => (
                   <div
-                    className={`max-w-[82%] p-2.5 rounded-xl leading-relaxed ${
-                      m.sender === 'user'
-                        ? 'bg-blue-600 text-white rounded-br-none'
-                        : 'bg-white border border-slate-200 text-slate-800 rounded-bl-none shadow-2xs'
-                    }`}
+                    key={m.id}
+                    className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
-                    {m.text}
+                    <div
+                      className={`max-w-[85%] p-3 rounded-2xl leading-relaxed shadow-2xs ${
+                        m.sender === 'user'
+                          ? 'bg-blue-600 text-white rounded-br-xs'
+                          : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'
+                      }`}
+                    >
+                      <div className="whitespace-pre-wrap">{renderFormattedText(m.text)}</div>
+                      <div
+                        className={`text-[9px] mt-1 text-right ${
+                          m.sender === 'user' ? 'text-blue-200' : 'text-slate-400'
+                        }`}
+                      >
+                        {m.time}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+
+              {isThinking && (
+                <div className="flex justify-start">
+                  <div className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 shadow-2xs flex items-center space-x-2 text-slate-500">
+                    <Loader2 className="w-3.5 h-3.5 text-blue-600 animate-spin" />
+                    <span className="text-xs">Typing...</span>
                   </div>
                 </div>
-              ))}
+              )}
+              <div ref={chatBottomRef} />
             </div>
 
             {/* Chat input form */}
-            <form onSubmit={handleSendChat} className="p-2.5 border-t border-slate-200 bg-white flex space-x-2">
+            <form onSubmit={handleSendChat} className="p-2.5 border-t border-slate-200 bg-white flex items-center space-x-2">
               <input
                 type="text"
                 value={inputChatText}
                 onChange={(e) => setInputChatText(e.target.value)}
-                placeholder="Ask about docket, IOLTA ledger, or tasks..."
-                className="flex-1 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-cyan-500"
+                disabled={isThinking}
+                placeholder="Ask a question..."
+                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 focus:bg-white transition-all disabled:opacity-50"
               />
               <button
                 type="submit"
-                className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold"
+                disabled={isThinking || !inputChatText.trim()}
+                className="p-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white rounded-xl text-xs font-bold shadow-xs flex items-center justify-center transition-all active:scale-95"
+                title="Send"
               >
-                Send
+                <Send className="w-4 h-4" />
               </button>
             </form>
           </div>

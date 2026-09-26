@@ -86,7 +86,7 @@ export const BackupDatabaseView: React.FC<BackupDatabaseViewProps> = ({
   const [chatMessagesList, setChatMessagesList] = useState<Array<{ sender: 'user' | 'agent'; text: string; time: string }>>([
     {
       sender: 'agent',
-      text: `Hello ${currentUser?.name || 'Administrator'}! How can CityCloud Support assist with your database or legal operations today?`,
+      text: `Hello ${currentUser?.name || 'Administrator'}! How can Vano-Techies Support assist with your database or legal operations today?`,
       time: '19:08',
     },
   ]);
@@ -367,7 +367,7 @@ COMMIT;
         ...prev,
         {
           sender: 'agent',
-          text: `Your request regarding "${userMsg}" has been logged in CityCloud LawFirm Enterprise Hub. Our system administrator is on standby.`,
+          text: `Your request regarding "${userMsg}" has been logged in Vano-Techies LawFirm Enterprise Hub. Our system administrator is on standby.`,
           time,
         },
       ]);
@@ -604,7 +604,7 @@ COMMIT;
           <div className="bg-[#00c0ef] text-white p-3 flex items-center justify-between font-semibold">
             <div className="flex items-center space-x-2">
               <MessageCircle className="w-4 h-4 fill-white" />
-              <span>CityCloud Legal Desk</span>
+              <span>Vano-Techies Legal Desk</span>
             </div>
             <button
               onClick={() => setShowChatModal(false)}
