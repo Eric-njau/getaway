@@ -10,7 +10,6 @@ import { TenantAuthView } from './components/TenantAuthView';
 import { DashboardOverview } from './components/DashboardOverview';
 import { MatterManagement } from './components/MatterManagement';
 import { CaseManagementSuite, CaseManagementTab } from './components/CaseManagementSuite';
-import { ConflictSearchEngine } from './components/ConflictSearchEngine';
 import { TimeAndBilling } from './components/TimeAndBilling';
 import { IOLTATrustAccounting } from './components/IOLTATrustAccounting';
 import { FinanceSuite } from './components/Finance/FinanceSuite';
@@ -235,7 +234,7 @@ export default function App() {
           onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           onOpenNewMatter={() => setShowNewMatterModal(true)}
           onToggleAuthView={() => setIsAuthView(true)}
-          onOpenSearch={() => setCurrentTab('matters')}
+          onOpenSearch={() => setCurrentTab('cases')}
         />
 
         {/* Scrollable Work Area */}
@@ -264,7 +263,7 @@ export default function App() {
             />
           )}
 
-          {['cases', 'tasks', 'calendar', 'matters', 'conflicts', 'milestones'].includes(currentTab) && (
+          {['cases', 'tasks', 'calendar', 'milestones'].includes(currentTab) && (
             <CaseManagementSuite
               tenant={currentTenant}
               currentUser={currentUser}
@@ -303,8 +302,6 @@ export default function App() {
                   ? 'estimates'
                   : currentTab === 'finance-sales-invoices' || currentTab === 'finance-sales'
                   ? 'invoices'
-                  : currentTab === 'finance-sales-recurring'
-                  ? 'recurring'
                   : currentTab === 'finance-sales-credit_notes'
                   ? 'credit_notes'
                   : currentTab === 'finance-sales-payments_received'

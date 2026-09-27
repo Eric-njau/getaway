@@ -35,7 +35,6 @@ import {
   SalesSubTab,
   FinanceQuotation,
   FinanceEstimate,
-  FinanceRecurringInvoice,
   FinanceCreditNote,
   FinancePaymentReceived,
   FinanceTaxRate,
@@ -44,7 +43,6 @@ import {
   MOCK_FINANCE_SALES,
   MOCK_FINANCE_QUOTATIONS,
   MOCK_FINANCE_ESTIMATES,
-  MOCK_FINANCE_RECURRING,
   MOCK_FINANCE_CREDIT_NOTES,
   MOCK_FINANCE_PAYMENTS_RECEIVED,
   MOCK_FINANCE_TAX_RATES,
@@ -52,14 +50,12 @@ import {
 import { QuotationsTable } from './sales/QuotationsTable';
 import { EstimatesTable } from './sales/EstimatesTable';
 import { InvoicesTable } from './sales/InvoicesTable';
-import { RecurringInvoicesTable } from './sales/RecurringInvoicesTable';
 import { CreditNotesTable } from './sales/CreditNotesTable';
 import { PaymentsReceivedTable } from './sales/PaymentsReceivedTable';
 import { TaxRatesTable } from './sales/TaxRatesTable';
 import {
   NewQuotationModal,
   NewEstimateModal,
-  NewRecurringModal,
   NewCreditNoteModal,
   RecordPaymentModal,
   DocumentPreviewModal,
@@ -76,8 +72,6 @@ interface SalesViewProps {
   onAddQuotation?: (quote: FinanceQuotation) => void;
   estimates?: FinanceEstimate[];
   onAddEstimate?: (est: FinanceEstimate) => void;
-  recurringProfiles?: FinanceRecurringInvoice[];
-  onAddRecurringProfile?: (rec: FinanceRecurringInvoice) => void;
   creditNotes?: FinanceCreditNote[];
   onAddCreditNote?: (cn: FinanceCreditNote) => void;
   paymentsReceived?: FinancePaymentReceived[];
@@ -97,8 +91,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
   onAddQuotation,
   estimates: initialEstimates,
   onAddEstimate,
-  recurringProfiles: initialRecurring,
-  onAddRecurringProfile,
   creditNotes: initialCreditNotes,
   onAddCreditNote,
   paymentsReceived: initialPayments,
@@ -106,7 +98,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
   initialActiveTab = 'invoices',
   onTabChange,
 }) => {
-  // Active Sales Category Sub-Tab: quotation, estimates, invoice, recurring invoice, credit note, payment received, tax rates
+  // Active Sales Category Sub-Tab: quotation, estimates, invoice, credit note, payment received, tax rates
   const [activeTab, setActiveTab] = useState<SalesSubTab>(initialActiveTab);
 
   useEffect(() => {
@@ -141,9 +133,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [estimatesList, setEstimatesList] = useState<FinanceEstimate[]>(
     initialEstimates || MOCK_FINANCE_ESTIMATES
   );
-  const [recurringList, setRecurringList] = useState<FinanceRecurringInvoice[]>(
-    initialRecurring || MOCK_FINANCE_RECURRING
-  );
   const [creditNotesList, setCreditNotesList] = useState<FinanceCreditNote[]>(
     initialCreditNotes || MOCK_FINANCE_CREDIT_NOTES
   );
@@ -161,7 +150,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [showNewQuotationModal, setShowNewQuotationModal] = useState(false);
   const [showNewEstimateModal, setShowNewEstimateModal] = useState(false);
   const [showNewInvoiceModal, setShowNewInvoiceModal] = useState(false);
-  const [showNewRecurringModal, setShowNewRecurringModal] = useState(false);
   const [showNewCreditNoteModal, setShowNewCreditNoteModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentSelectedSale, setPaymentSelectedSale] = useState<FinanceSale | null>(null);
@@ -169,7 +157,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
   // Document Preview Modal
   const [previewDoc, setPreviewDoc] = useState<{
     isOpen: boolean;
-    type: 'quotation' | 'estimate' | 'invoice' | 'recurring' | 'credit_note' | 'payment_received';
+    type: 'quotation' | 'estimate' | 'invoice' | 'credit_note' | 'payment_received';
     data: any;
   }>({
     isOpen: false,
@@ -267,64 +255,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
     setActiveTab('invoices');
   };
 
-  // Add Recurring Profile
-  const handleCreateRecurring = (newRec: FinanceRecurringInvoice) => {
-    setRecurringList((prev) => [newRec, ...prev]);
-    if (onAddRecurringProfile) onAddRecurringProfile(newRec);
-  };
-
-  // Run Recurring Cycle Now
-  const handleRunRecurringCycleNow = (profile: FinanceRecurringInvoice) => {
-    const newInvoice: FinanceSale = {
-      id: `sale_${Date.now()}`,
-      tenantId: tenant.id,
-      invoiceNumber: `INV-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      clientName: profile.clientName,
-      matterNumber: '2026-RET-CYCLE',
-      matterTitle: profile.matterTitle,
-      practiceArea: profile.practiceArea,
-      issueDate: new Date().toISOString().split('T')[0],
-      dueDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-      feeAmount: profile.feeAmount,
-      disbursements: profile.disbursements,
-      taxAmount: 0,
-      totalAmount: profile.totalAmount,
-      paidAmount: 0,
-      balanceDue: profile.totalAmount,
-      status: 'Pending',
-      responsibleAttorney: profile.responsibleAttorney,
-      notes: `Scheduled ${profile.frequency} retainer billing cycle #${profile.completedCycles + 1} (${profile.profileName})`,
-    };
-
-    onAddSale(newInvoice);
-
-    // Increment completed cycles
-    setRecurringList((prev) =>
-      prev.map((p) =>
-        p.id === profile.id
-          ? {
-              ...p,
-              completedCycles: p.completedCycles + 1,
-              lastRunDate: new Date().toISOString().split('T')[0],
-            }
-          : p
-      )
-    );
-
-    setActiveTab('invoices');
-  };
-
-  // Toggle Recurring Profile Status
-  const handleToggleRecurringStatus = (profileId: string) => {
-    setRecurringList((prev) =>
-      prev.map((p) =>
-        p.id === profileId
-          ? { ...p, status: p.status === 'Active' ? 'Paused' : 'Active' }
-          : p
-      )
-    );
-  };
-
   // Add Credit Note
   const handleCreateCreditNote = (newCN: FinanceCreditNote) => {
     setCreditNotesList((prev) => [newCN, ...prev]);
@@ -413,10 +343,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const totalEstimatedBudget = estimatesList.reduce((acc, e) => acc + e.totalAmount, 0);
   const approvedEstimatesCount = estimatesList.filter((e) => e.status === 'Approved' || e.status === 'Invoiced').length;
 
-  const totalRecurringMonthly = recurringList
-    .filter((r) => r.status === 'Active')
-    .reduce((acc, r) => acc + r.totalAmount, 0);
-
   const totalCreditsIssued = creditNotesList.reduce((acc, c) => acc + c.creditAmount, 0);
 
   const totalPaymentsRecorded = paymentsList.reduce((acc, p) => acc + p.amount, 0);
@@ -457,17 +383,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
       (statusFilter === 'OVERDUE' && sale.status === 'Overdue');
     const matchesPractice = practiceFilter === 'ALL' || sale.practiceArea === practiceFilter;
     return matchesSearch && matchesStatus && matchesPractice;
-  });
-
-  const filteredRecurring = recurringList.filter((rec) => {
-    const matchesSearch =
-      rec.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      rec.profileNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      rec.profileName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      rec.matterTitle.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesPractice = practiceFilter === 'ALL' || rec.practiceArea === practiceFilter;
-    const matchesStatus = statusFilter === 'ALL' || rec.status.toUpperCase() === statusFilter;
-    return matchesSearch && matchesPractice && matchesStatus;
   });
 
   const filteredCreditNotes = creditNotesList.filter((cn) => {
@@ -539,19 +454,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
         s.paidAmount,
         s.balanceDue,
         s.status,
-      ]);
-    } else if (activeTab === 'recurring') {
-      filenamePrefix = 'recurring_retainer_profiles';
-      headers = ['Profile #', 'Profile Name', 'Client', 'Frequency', 'Amount', 'Next Run', 'Completed Cycles', 'Status'];
-      rows = filteredRecurring.map((r) => [
-        r.profileNumber,
-        `"${r.profileName}"`,
-        `"${r.clientName}"`,
-        r.frequency,
-        r.totalAmount,
-        r.nextRunDate,
-        r.completedCycles,
-        r.status,
       ]);
     } else if (activeTab === 'credit_notes') {
       filenamePrefix = 'credit_notes_register';
@@ -642,22 +544,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
           onUpdateStatus={(saleId, newStatus) =>
             setSalesList((prev) =>
               prev.map((s) => (s.id === saleId ? { ...s, status: newStatus } : s))
-            )
-          }
-        />
-      )}
-
-      {activeTab === 'recurring' && (
-        <RecurringInvoicesTable
-          recurringProfiles={filteredRecurring}
-          onViewProfile={(profile) => setPreviewDoc({ isOpen: true, type: 'recurring', data: profile })}
-          onRunCycleNow={handleRunRecurringCycleNow}
-          onToggleStatus={handleToggleRecurringStatus}
-          onNewRecurring={(newProfile) => setRecurringList((prev) => [newProfile, ...prev])}
-          onDeleteRecurring={(id) => setRecurringList((prev) => prev.filter((r) => r.id !== id))}
-          onUpdateStatus={(id, newStatus) =>
-            setRecurringList((prev) =>
-              prev.map((r) => (r.id === id ? { ...r, status: newStatus } : r))
             )
           }
         />
@@ -834,17 +720,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
         </div>
       )}
 
-      {/* 4. New Recurring Retainer Profile Modal */}
-      <NewRecurringModal
-        isOpen={showNewRecurringModal}
-        onClose={() => setShowNewRecurringModal(false)}
-        onSubmit={handleCreateRecurring}
-        matters={matters}
-        tenant={tenant}
-        currentUser={currentUser}
-      />
-
-      {/* 5. New Credit Note Modal */}
+      {/* 4. New Credit Note Modal */}
       <NewCreditNoteModal
         isOpen={showNewCreditNoteModal}
         onClose={() => setShowNewCreditNoteModal(false)}

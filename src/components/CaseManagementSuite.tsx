@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import {
   CheckSquare,
   Calendar as CalendarIcon,
-  FolderKanban,
   Search,
   Plus,
   Filter,
@@ -34,7 +33,6 @@ import {
 import { Tenant, Matter, User, CaseTask, CalendarEvent } from '../types';
 import { MOCK_CASE_TASKS, MOCK_CALENDAR_EVENTS } from '../data/mockCaseManagement';
 import { TaskHubItem, INITIAL_TASKS_DATA, TaskHubStatus } from '../data/mockTaskHubData';
-import { ConflictSearchEngine } from './ConflictSearchEngine';
 import { CaseHubTableView } from './CaseHubTableView';
 import { TaskHubTableView } from './TaskHubTableView';
 
@@ -67,7 +65,7 @@ export function parseTaskDueDateToISO(dueDateStr?: string): string | null {
   return null;
 }
 
-export type CaseManagementTab = 'cases' | 'tasks' | 'calendar' | 'matters' | 'conflicts';
+export type CaseManagementTab = 'cases' | 'tasks' | 'calendar';
 
 interface CaseManagementSuiteProps {
   tenant: Tenant;
@@ -192,10 +190,6 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
   const [caseSearchQuery, setCaseSearchQuery] = useState('');
   const [casePracticeAreaFilter, setCasePracticeAreaFilter] = useState('ALL');
   const [selectedCaseDetail, setSelectedCaseDetail] = useState<Matter | null>(selectedMatter || matters[0] || null);
-
-  // State for Matters view
-  const [matterSearchQuery, setMatterSearchQuery] = useState('');
-  const [matterAreaFilter, setMatterAreaFilter] = useState('ALL');
 
   // Trigger manual re-sync animation & notification
   const handleTriggerSyncNow = () => {
@@ -1043,158 +1037,6 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
             </div>
           )}
         </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 4. MATTERS SUB-VIEW */}
-      {/* ========================================================================= */}
-      {currentTab === 'matters' && (
-        <div className="space-y-6">
-          {/* Header & Controls for Matters */}
-          <div className="bg-[#181924] border border-[#262838] p-5 rounded-2xl shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md">
-                <FolderKanban className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-white">Client Matters & Retainer Ledgers</h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Tenant Isolation: <span className="text-cyan-400 font-mono">{tenant.slug}</span> • Authenticated as <span className="text-white font-medium">{currentUser.name}</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Search matter, client, LR no..."
-                  value={matterSearchQuery}
-                  onChange={(e) => setMatterSearchQuery(e.target.value)}
-                  className="pl-9 pr-3.5 py-2 bg-[#14151F] border border-[#262838] rounded-xl text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 w-56"
-                />
-              </div>
-
-              <select
-                value={matterAreaFilter}
-                onChange={(e) => setMatterAreaFilter(e.target.value)}
-                className="bg-[#14151F] border border-[#262838] text-white text-xs rounded-xl px-3 py-2 focus:outline-none focus:border-cyan-500"
-              >
-                {practiceAreas.map((area) => (
-                  <option key={area} value={area}>
-                    {area}
-                  </option>
-                ))}
-              </select>
-
-              <button
-                onClick={onOpenNewMatterModal}
-                className="flex items-center space-x-1.5 px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold rounded-xl shadow transition-all"
-              >
-                <Plus className="w-4 h-4" />
-                <span>+ New Matter Intake</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Matters Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {matters
-              .filter((m) => {
-                const q = matterSearchQuery.toLowerCase();
-                const matchSearch =
-                  m.matterNumber.toLowerCase().includes(q) ||
-                  m.title.toLowerCase().includes(q) ||
-                  m.clientName.toLowerCase().includes(q);
-                const matchArea = matterAreaFilter === 'ALL' || m.practiceArea === matterAreaFilter;
-                return matchSearch && matchArea;
-              })
-              .map((matter) => {
-                const isSelected = selectedMatter?.id === matter.id;
-
-                return (
-                  <div
-                    key={matter.id}
-                    onClick={() => onSelectMatter(matter)}
-                    className={`bg-[#181924] border rounded-2xl p-5 cursor-pointer transition-all duration-200 flex flex-col justify-between ${
-                      isSelected
-                        ? 'border-cyan-500 ring-1 ring-cyan-500/50 shadow-xl shadow-cyan-950/20'
-                        : 'border-[#262838] hover:border-slate-600 hover:bg-[#1c1d2b]'
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="font-mono text-xs text-cyan-400 font-bold">
-                          {matter.matterNumber}
-                        </span>
-                        <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                            matter.conflictStatus === 'Cleared'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          }`}
-                        >
-                          {matter.conflictStatus}
-                        </span>
-                      </div>
-
-                      <h4 className="font-bold text-white text-sm tracking-tight mb-1">
-                        {matter.title}
-                      </h4>
-                      <p className="text-xs text-slate-400 mb-3">
-                        Client: <span className="text-slate-200 font-medium">{matter.clientName}</span>
-                      </p>
-
-                      <div className="text-[11px] text-slate-400 mb-3">
-                        <span className="px-2 py-0.5 rounded bg-[#14151F] text-slate-300 border border-[#262838]">
-                          {matter.practiceArea}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-[#262838] mt-2 flex items-center justify-between text-xs">
-                      <div>
-                        <div className="text-[10px] text-slate-400">Trust Escrow</div>
-                        <div className="font-mono font-bold text-emerald-400">
-                          ${matter.trustBalance.toLocaleString()}
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="text-[10px] text-slate-400">Unbilled WIP</div>
-                        <div className="font-mono font-bold text-amber-400">
-                          ${matter.unbilledWIP.toLocaleString()}
-                        </div>
-                      </div>
-
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectMatter(matter);
-                        }}
-                        className="p-1.5 bg-[#202230] text-cyan-400 hover:bg-cyan-500 hover:text-white rounded-lg transition-colors"
-                      >
-                        <ArrowUpRight className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* 5. CONFLICT SUB-VIEW */}
-      {/* ========================================================================= */}
-      {currentTab === 'conflicts' && (
-        <ConflictSearchEngine
-          tenant={tenant}
-          matters={matters}
-          currentUser={currentUser}
-          onClearConflict={onClearConflict}
-        />
       )}
 
       {/* Modal: New Case Task */}

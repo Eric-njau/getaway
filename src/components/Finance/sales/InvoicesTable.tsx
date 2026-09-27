@@ -23,6 +23,7 @@ import {
   X,
   Send,
   Download,
+  Mail,
   MessageSquare,
   Sparkles,
   Calendar,
@@ -72,6 +73,83 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [showChatAssistant, setShowChatAssistant] = useState(false);
   const [editingSale, setEditingSale] = useState<FinanceSale | null>(null);
+
+  // Send invoice direct email modal state
+  const [sendModalInvoice, setSendModalInvoice] = useState<FinanceSale | null>(null);
+  const [sendRecipientEmail, setSendRecipientEmail] = useState('');
+  const [sendSubject, setSendSubject] = useState('');
+  const [sendMessage, setSendMessage] = useState('');
+  const [isSending, setIsSending] = useState(false);
+
+  const handleOpenSendModal = (sale: FinanceSale) => {
+    setSendModalInvoice(sale);
+    const sanitizedClient = sale.clientName.toLowerCase().replace(/[^a-z0-9]/g, '');
+    setSendRecipientEmail(`accounts@${sanitizedClient || 'client'}.com`);
+    setSendSubject(`[VANO-LAW LLP] Formal Legal Fee Invoice - ${sale.invoiceNumber} (${sale.matterTitle})`);
+    setSendMessage(
+      `Dear ${sale.clientName},\n\nPlease find attached the official professional fee invoice (${sale.invoiceNumber}) in respect of "${sale.matterTitle}".\n\nTotal Invoiced: ${currencyMode} ${sale.totalAmount.toLocaleString()}\nOutstanding Balance Due: ${currencyMode} ${sale.balanceDue.toLocaleString()}\nSettlement Due Date: ${sale.dueDate}\n\nRemittance can be made directly via bank wire transfer or our Law Society IOLTA trust account referencing invoice ${sale.invoiceNumber}.\n\nKind regards,\n${sale.responsibleAttorney || 'Alexander Vano, Adv.'}\nVANO-LAW LLP Advocates`
+    );
+  };
+
+  const handleDispatchEmail = () => {
+    if (!sendModalInvoice) return;
+    if (!sendRecipientEmail.trim()) {
+      showToast('Please specify a valid recipient email address.');
+      return;
+    }
+    setIsSending(true);
+    setTimeout(() => {
+      setIsSending(false);
+      showToast(`Invoice ${sendModalInvoice.invoiceNumber} dispatched to ${sendRecipientEmail.trim()}!`);
+      setSendModalInvoice(null);
+    }, 500);
+  };
+
+  const handleDownloadInvoice = (sale: FinanceSale) => {
+    const content = `========================================================================
+                      PROFESSIONAL FEE INVOICE
+========================================================================
+Invoice Number : ${sale.invoiceNumber}
+Issue Date     : ${sale.issueDate}
+Due Date       : ${sale.dueDate}
+Status         : ${sale.status}
+Law Firm       : VANO-LAW LLP Advocates & Legal Consultants
+Counsel        : ${sale.responsibleAttorney || 'Alexander Vano, Adv.'}
+
+CLIENT INFORMATION:
+-------------------
+Client Name    : ${sale.clientName}
+Matter Reference: ${sale.matterNumber || 'N/A'} - ${sale.matterTitle}
+Practice Area  : ${sale.practiceArea}
+
+FINANCIAL BREAKDOWN:
+--------------------
+Professional Legal Fees   : ${currencyMode} ${sale.feeAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+Disbursements & Filing Fee : ${currencyMode} ${sale.disbursements.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+Tax / VAT (16%)            : ${currencyMode} ${(sale.taxAmount || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+------------------------------------------------------------------------
+TOTAL INVOICE AMOUNT       : ${currencyMode} ${sale.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+Amount Paid / Retainer     : ${currencyMode} ${sale.paidAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+BALANCE REMAINING DUE      : ${currencyMode} ${sale.balanceDue.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+========================================================================
+Payment Instructions:
+Settlement via Direct Bank Wire or Law Society Client Trust Account.
+Reference: ${sale.invoiceNumber}
+${sale.notes ? `\nNotes / Terms:\n${sale.notes}\n` : ''}
+========================================================================
+Thank you for your business.`;
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `Invoice_${sale.invoiceNumber}_${sale.clientName.replace(/\s+/g, '_')}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast(`Invoice ${sale.invoiceNumber} downloaded successfully.`);
+  };
 
   // Currency toggle or display preference: default KES as in screenshot
   const [currencyMode, setCurrencyMode] = useState<'KES' | 'USD'>('KES');

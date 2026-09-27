@@ -125,8 +125,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'cases', label: t('nav.cases', 'Cases'), tab: 'cases' },
         { id: 'tasks', label: t('nav.tasks', 'Tasks'), tab: 'tasks' },
         { id: 'calendar', label: t('nav.calendar', 'Calendar'), tab: 'calendar' },
-        { id: 'matters', label: t('nav.matters', 'Matters'), tab: 'matters' },
-        { id: 'conflicts', label: t('nav.conflicts', 'Conflict Check'), tab: 'conflicts' },
       ],
     },
     {
@@ -166,7 +164,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { id: 'quotations', label: t('nav.quotation', 'Quotation'), tab: 'finance-sales-quotations' },
             { id: 'estimates', label: t('nav.estimates', 'Estimates'), tab: 'finance-sales-estimates' },
             { id: 'invoices', label: t('nav.invoice', 'Invoice'), tab: 'finance-sales-invoices' },
-            { id: 'recurring', label: t('nav.recurring', 'Recurring Invoice'), tab: 'finance-sales-recurring' },
             { id: 'credit_notes', label: t('nav.credit_notes', 'Credit Note'), tab: 'finance-sales-credit_notes' },
             { id: 'payments_received', label: t('nav.payments_received', 'Payments Received'), tab: 'finance-sales-payments_received' },
             { id: 'tax_rates', label: t('nav.tax_rates', 'Tax Rates'), tab: 'finance-sales-tax_rates' },
@@ -468,7 +465,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
             <div className="mt-1 px-1">
               <button
-                onClick={() => onSelectTab('matters')}
+                onClick={() => onSelectTab('cases')}
                 className="w-full flex items-center space-x-2.5 px-3 py-2 rounded-md bg-[#202230]/70 hover:bg-[#26293a] text-left transition-colors group border border-[#2d3044]/60"
               >
                 <div className="w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 font-bold flex items-center justify-center text-[11px] ring-1 ring-amber-500/40">

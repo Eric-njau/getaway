@@ -23,7 +23,9 @@ import {
   X,
   FileCheck,
   Send,
-  Download
+  Download,
+  Mail,
+  Globe,
 } from 'lucide-react';
 import { FinanceQuotation } from '../../../types';
 
@@ -59,6 +61,40 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
   const [showChartModal, setShowChartModal] = useState(false);
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+
+  // Send Quotation direct email modal state
+  const [sendModalQuote, setSendModalQuote] = useState<FinanceQuotation | null>(null);
+  const [sendRecipientEmail, setSendRecipientEmail] = useState('');
+  const [sendSubject, setSendSubject] = useState('');
+  const [sendMessage, setSendMessage] = useState('');
+  const [isSending, setIsSending] = useState(false);
+
+  const handleOpenSendModal = (quote: FinanceQuotation) => {
+    setSendModalQuote(quote);
+    setSendRecipientEmail(quote.clientEmail || quote.sentToEmail || '');
+    setSendSubject(`[VANO-LAW LLP] Formal Legal Fee Quotation - ${quote.quotationNumber}`);
+    setSendMessage(
+      `Dear ${quote.clientName},\n\nPlease find attached our formal legal fee quotation (${quote.quotationNumber}) regarding: "${quote.matterTitle}".\n\nTotal Proposed Cap: ${quote.currency || 'KES'} ${quote.totalAmount.toLocaleString()}.\nValidity: Until ${quote.expiryDate}.\n\nKindly review and reply with your confirmation or any requested adjustments.\n\nWarm regards,\nAlexander Vano, Esq.\nManaging Partner | VANO-LAW LLP Advocates`
+    );
+  };
+
+  const handleDispatchEmail = () => {
+    if (!sendModalQuote) return;
+    if (!sendRecipientEmail.trim()) {
+      showToast('Please specify a valid recipient email.');
+      return;
+    }
+    setIsSending(true);
+    setTimeout(() => {
+      onUpdateStatus(sendModalQuote.id, 'Sent');
+      sendModalQuote.sentAt = new Date().toISOString();
+      sendModalQuote.sentToEmail = sendRecipientEmail.trim();
+      sendModalQuote.status = 'Sent';
+      setIsSending(false);
+      showToast(`Quotation ${sendModalQuote.quotationNumber} sent to ${sendRecipientEmail.trim()}!`);
+      setSendModalQuote(null);
+    }, 500);
+  };
 
   // Live formatted date/time matching "Monday 21st September - 2026, Time 0:01:11"
   const [currentTimeStr, setCurrentTimeStr] = useState('Monday 21st September - 2026, Time 0:01:11');
@@ -672,7 +708,25 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
 
                       {/* TO (Client) */}
                       <td className="py-3 px-3 font-medium text-slate-800 whitespace-nowrap">
-                        {quote.clientName}
+                        <div className="flex items-center space-x-1.5">
+                          <span>{quote.clientName}</span>
+                          {quote.isExternalClient && (
+                            <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-semibold">
+                              External Client
+                            </span>
+                          )}
+                        </div>
+                        {quote.clientEmail && (
+                          <div className="text-[10px] text-slate-500 font-mono mt-0.5 flex items-center space-x-1">
+                            <Mail className="w-2.5 h-2.5 text-slate-400" />
+                            <span>{quote.clientEmail}</span>
+                          </div>
+                        )}
+                        {quote.matterTitle && (
+                          <div className="text-[10px] text-slate-400 truncate max-w-[200px] mt-0.5">
+                            {quote.matterTitle}
+                          </div>
+                        )}
                       </td>
 
                       {/* Amount */}
@@ -715,9 +769,18 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
                         ) : null}
                       </td>
 
-                      {/* Action buttons: Purple view, Blue edit, Red trash, Change v dropdown */}
+                      {/* Action buttons: Green Send, Purple view, Blue edit, Red trash, Change v dropdown */}
                       <td className="py-3 px-3 whitespace-nowrap">
                         <div className="flex items-center space-x-1">
+                          {/* Green Send directly to client */}
+                          <button
+                            onClick={() => handleOpenSendModal(quote)}
+                            title="Send Quotation to Client via Email"
+                            className="p-1.5 bg-[#00a65a] hover:bg-[#008d4c] text-white rounded transition-colors"
+                          >
+                            <Send className="w-3 h-3" />
+                          </button>
+
                           {/* Purple Copy/View */}
                           <button
                             onClick={() => onViewQuote(quote)}
@@ -772,8 +835,18 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
                                 className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-md shadow-xl py-1 z-30 text-xs"
                               >
                                 <div className="px-3 py-1 font-semibold text-[10px] text-slate-400 uppercase tracking-wider">
-                                  Update Status
+                                  Actions & Status
                                 </div>
+                                <button
+                                  onClick={() => {
+                                    setActiveChangeMenuId(null);
+                                    handleOpenSendModal(quote);
+                                  }}
+                                  className="w-full text-left px-3 py-1.5 hover:bg-slate-100 flex items-center space-x-2 text-emerald-700 font-medium"
+                                >
+                                  <Send className="w-3 h-3 text-emerald-600" />
+                                  <span>Send via Email</span>
+                                </button>
                                 <button
                                   onClick={() => {
                                     onUpdateStatus(quote.id, 'Accepted');
@@ -982,6 +1055,128 @@ export const QuotationsTable: React.FC<QuotationsTableProps> = ({
                 className="px-4 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-900"
               >
                 Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DIRECT EMAIL DISPATCH MODAL */}
+      {sendModalQuote && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-150">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center space-x-2.5">
+                <div className="p-2 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-100">
+                  <Send className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">Send Quotation to Client</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {sendModalQuote.quotationNumber} • {sendModalQuote.clientName}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSendModalQuote(null)}
+                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Proposal Summary Card */}
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Recipient / Entity:</span>
+                <span className="font-semibold text-slate-900 flex items-center space-x-1.5">
+                  <span>{sendModalQuote.clientName}</span>
+                  {sendModalQuote.isExternalClient && (
+                    <span className="px-1.5 py-0.2 rounded text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-semibold">
+                      External Client
+                    </span>
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-slate-500 font-medium">Proposed Engagement:</span>
+                <span className="text-slate-700 font-medium truncate max-w-[280px]">
+                  {sendModalQuote.matterTitle}
+                </span>
+              </div>
+              <div className="flex justify-between items-center pt-1 border-t border-slate-200">
+                <span className="text-slate-500 font-medium">Total Quoted Cap:</span>
+                <span className="font-mono font-bold text-cyan-600">
+                  {sendModalQuote.currency || 'KES'} {sendModalQuote.totalAmount.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            {/* Email form inputs */}
+            <div className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-700 mb-1.5 font-semibold text-xs">
+                  Recipient Email Address <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                  <input
+                    type="email"
+                    value={sendRecipientEmail}
+                    onChange={(e) => setSendRecipientEmail(e.target.value)}
+                    placeholder="e.g. client@company.com"
+                    className="w-full pl-9 pr-2.5 py-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Email Subject Line</label>
+                <input
+                  type="text"
+                  value={sendSubject}
+                  onChange={(e) => setSendSubject(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Transmittal Message / Cover Note</label>
+                <textarea
+                  rows={4}
+                  value={sendMessage}
+                  onChange={(e) => setSendMessage(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium leading-relaxed"
+                />
+              </div>
+
+              <div className="flex items-center space-x-2 text-[11px] text-slate-600 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                <span>
+                  Official proposal PDF for <strong>{sendModalQuote.quotationNumber}</strong> will be securely transmitted.
+                </span>
+              </div>
+            </div>
+
+            {/* Footer Buttons */}
+            <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={() => setSendModalQuote(null)}
+                className="px-4 py-2.5 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-semibold transition-colors text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSending}
+                onClick={handleDispatchEmail}
+                className="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold shadow-md shadow-cyan-600/20 transition-colors text-xs flex items-center space-x-1.5 disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{isSending ? 'Dispatching...' : 'Dispatch Quotation Email'}</span>
               </button>
             </div>
           </div>

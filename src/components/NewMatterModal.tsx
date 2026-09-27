@@ -1,15 +1,11 @@
 import React, { useState } from 'react';
 import { 
   FolderPlus, 
-  ShieldAlert, 
-  CheckCircle2, 
   X, 
-  Scale,
   Landmark,
   FileText
 } from 'lucide-react';
 import { Tenant, Matter, User } from '../types';
-import { ConflictEngine } from '../services/conflictEngine';
 
 interface NewMatterModalProps {
   tenant: Tenant;
@@ -41,30 +37,7 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
   const [presidingCourt, setPresidingCourt] = useState('U.S. District Court, S.D.N.Y.');
   const [initialRetainer, setInitialRetainer] = useState('50000');
 
-  // Conflict Pre-check state
-  const [conflictRan, setConflictRan] = useState(false);
-  const [hasConflict, setHasConflict] = useState(false);
-  const [conflictDetails, setConflictDetails] = useState<string>('');
-
   if (!isOpen) return null;
-
-  const handlePreCheckConflicts = () => {
-    if (!clientName && !opposingParty) return;
-
-    const query = opposingParty || clientName;
-    const matches = ConflictEngine.runConflictCheck(query, existingMatters);
-
-    setConflictRan(true);
-    if (matches.length > 0) {
-      setHasConflict(true);
-      setConflictDetails(
-        `POTENTIAL ADVERSE CONFLICT DETECTED: Matched entity "${matches[0].matchName}" (${matches[0].matchType}) in Matter #${matches[0].matterNumber} with ${matches[0].similarityScore}% match. Ethical wall and Partner sign-off required.`
-      );
-    } else {
-      setHasConflict(false);
-      setConflictDetails('Conflict Pre-Check Passed: No concurrent or historical adversity found in practice database.');
-    }
-  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,17 +48,17 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
       tenantId: tenant.id,
       matterNumber,
       lrNumber: matterNumber,
-      auditState: hasConflict ? 'PENDING' : 'APPROVED',
+      auditState: 'APPROVED',
       clientIdNumber,
       clientPhone,
       title,
       practiceArea,
       clientId: `cli_${Date.now()}`,
       clientName,
-      status: hasConflict ? 'Pending Conflict Clearance' : 'Active',
-      conflictStatus: hasConflict ? 'Pending Review' : 'Cleared',
-      conflictClearedBy: hasConflict ? undefined : `${currentUser.name} (${currentUser.role})`,
-      conflictClearedAt: hasConflict ? undefined : new Date().toISOString(),
+      status: 'Active',
+      conflictStatus: 'Cleared',
+      conflictClearedBy: `${currentUser.name} (${currentUser.role})`,
+      conflictClearedAt: new Date().toISOString(),
       assignedCounsel: [{ id: currentUser.id, name: currentUser.name, role: currentUser.role }],
       parties: [
         { id: `pty_${Date.now()}_1`, name: clientName, role: 'Client', isAdverse: false },
@@ -268,35 +241,6 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
               onChange={(e) => setInitialRetainer(e.target.value)}
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-bold"
             />
-          </div>
-
-          {/* Automated Conflict Pre-Check Button */}
-          <div className="pt-1">
-            <button
-              type="button"
-              onClick={handlePreCheckConflicts}
-              className="w-full py-2 bg-slate-100 hover:bg-slate-200 text-blue-900 font-semibold rounded-xl border border-slate-200 transition-colors flex items-center justify-center space-x-1.5"
-            >
-              <Scale className="w-3.5 h-3.5 text-blue-700" />
-              <span>Run Automated Adverse Party Conflict Pre-Check</span>
-            </button>
-
-            {conflictRan && (
-              <div
-                className={`mt-2 p-2.5 rounded-xl border text-xs flex items-start space-x-2 ${
-                  hasConflict
-                    ? 'bg-rose-50 border-rose-200 text-rose-800'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                }`}
-              >
-                {hasConflict ? (
-                  <ShieldAlert className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
-                ) : (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                )}
-                <span>{conflictDetails}</span>
-              </div>
-            )}
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex justify-end space-x-2">

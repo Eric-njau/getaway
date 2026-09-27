@@ -379,7 +379,6 @@ export type SalesSubTab =
   | 'quotations'
   | 'estimates'
   | 'invoices'
-  | 'recurring'
   | 'credit_notes'
   | 'payments_received'
   | 'tax_rates';
@@ -402,6 +401,10 @@ export interface FinanceQuotation {
   tenantId: string;
   quotationNumber: string;
   clientName: string;
+  clientEmail?: string;
+  clientPhone?: string;
+  clientCompany?: string;
+  isExternalClient?: boolean;
   matterTitle: string;
   matterNumber?: string;
   practiceArea: string;
@@ -417,6 +420,8 @@ export interface FinanceQuotation {
   currency?: string;
   isInvoiced?: boolean;
   tags?: string[];
+  sentAt?: string;
+  sentToEmail?: string;
 }
 
 export interface FinanceEstimate {

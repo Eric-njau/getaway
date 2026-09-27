@@ -13,7 +13,14 @@ import {
   ShieldCheck,
   CreditCard,
   Layers,
-  Sparkles
+  Sparkles,
+  Send,
+  Mail,
+  UserPlus,
+  Briefcase,
+  Globe,
+  AlertCircle,
+  Phone,
 } from 'lucide-react';
 import {
   Matter,
@@ -22,7 +29,6 @@ import {
   FinanceSale,
   FinanceQuotation,
   FinanceEstimate,
-  FinanceRecurringInvoice,
   FinanceCreditNote,
   FinancePaymentReceived,
 } from '../../../types';
@@ -38,161 +44,434 @@ export const NewQuotationModal: React.FC<{
   tenant: Tenant;
   currentUser: AppUser;
 }> = ({ isOpen, onClose, onSubmit, matters, tenant, currentUser }) => {
+  // Client selection mode: 'matter' (ERP matter) or 'external' (New / External client not in ERP)
+  const [clientType, setClientType] = useState<'matter' | 'external'>('matter');
+
+  // ERP Matter selection state
   const [matterId, setMatterId] = useState(matters[0]?.id || '');
-  const [clientName, setClientName] = useState(matters[0]?.clientName || '');
-  const [feeAmount, setFeeAmount] = useState('50000');
-  const [disbursements, setDisbursements] = useState('3500');
+  const [matterClientName, setMatterClientName] = useState(matters[0]?.clientName || '');
+  const [matterClientEmail, setMatterClientEmail] = useState('');
+
+  // External / Non-ERP Client state
+  const [externalClientName, setExternalClientName] = useState('');
+  const [externalClientEmail, setExternalClientEmail] = useState('');
+  const [externalClientPhone, setExternalClientPhone] = useState('');
+  const [externalCompany, setExternalCompany] = useState('');
+  const [externalEngagementTitle, setExternalEngagementTitle] = useState('');
+  const [externalPracticeArea, setExternalPracticeArea] = useState('Commercial Practice');
+
+  // Financial and Scope fields
+  const [currency, setCurrency] = useState<'KES' | 'USD'>('KES');
+  const [feeAmount, setFeeAmount] = useState('75000');
+  const [disbursements, setDisbursements] = useState('5000');
   const [expiryDate, setExpiryDate] = useState('2026-10-31');
   const [scopeOfWork, setScopeOfWork] = useState(
-    'Formal legal advisory, due diligence investigation, and negotiation of transaction documents.'
+    'Formal legal advisory, due diligence investigation, drafting of transaction instruments, and representation with regulatory compliance sign-off.'
   );
-  const [notes, setNotes] = useState('Valid for 30 calendar days upon receipt.');
+  const [notes, setNotes] = useState(
+    'Valid for 30 calendar days upon receipt. 50% mobilization retainer due upon quotation acceptance.'
+  );
+  const [emailError, setEmailError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSave = (shouldSend: boolean) => {
+    setEmailError(null);
+    const isExternal = clientType === 'external';
     const targetMatter = matters.find((m) => m.id === matterId);
+
+    const clientName = isExternal
+      ? externalClientName.trim()
+      : (matterClientName.trim() || targetMatter?.clientName || 'Corporate Client');
+
+    if (!clientName) {
+      setEmailError('Please specify the Client or Company Legal Entity name.');
+      return;
+    }
+
+    const clientEmail = isExternal ? externalClientEmail.trim() : matterClientEmail.trim();
+
+    if (shouldSend && !clientEmail) {
+      setEmailError('Please enter a recipient email address to send the quotation directly to the client.');
+      return;
+    }
+
     const fee = parseFloat(feeAmount) || 0;
     const disb = parseFloat(disbursements) || 0;
+
+    const matterTitle = isExternal
+      ? (externalEngagementTitle.trim() || 'General Legal Advisory & Representation')
+      : (targetMatter?.title || 'Legal Advisory Proposal');
+
+    const matterNumber = isExternal
+      ? `EXT-PROP-${Math.floor(100 + Math.random() * 900)}`
+      : (targetMatter?.matterNumber || '2026-PROP-001');
+
+    const practiceArea = isExternal
+      ? externalPracticeArea
+      : (targetMatter?.practiceArea || 'Commercial Practice');
 
     const newQuote: FinanceQuotation = {
       id: `quo_${Date.now()}`,
       tenantId: tenant.id,
       quotationNumber: `QUO-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      clientName: clientName || targetMatter?.clientName || 'Corporate Client',
-      matterTitle: targetMatter?.title || 'Legal Advisory Proposal',
-      matterNumber: targetMatter?.matterNumber || '2026-PROP-001',
-      practiceArea: targetMatter?.practiceArea || 'Commercial Practice',
+      clientName,
+      clientEmail: clientEmail || undefined,
+      clientPhone: isExternal && externalClientPhone ? externalClientPhone.trim() : undefined,
+      clientCompany: isExternal && externalCompany ? externalCompany.trim() : undefined,
+      isExternalClient: isExternal,
+      matterTitle,
+      matterNumber,
+      practiceArea,
       issueDate: new Date().toISOString().split('T')[0],
       expiryDate,
       feeAmount: fee,
       disbursements: disb,
       totalAmount: fee + disb,
-      status: 'Draft',
+      status: shouldSend ? 'Sent' : 'Draft',
       responsibleAttorney: currentUser.name,
       scopeOfWork,
       notes,
+      currency,
+      sentAt: shouldSend ? new Date().toISOString() : undefined,
+      sentToEmail: shouldSend ? clientEmail : undefined,
+      tags: isExternal ? ['External Client', practiceArea] : [practiceArea],
     };
 
     onSubmit(newQuote);
     onClose();
   };
 
+  const calculatedTotal = (parseFloat(feeAmount) || 0) + (parseFloat(disbursements) || 0);
+
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-[#161722] border border-[#262838] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#262838] pb-3">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-4 max-h-[92vh] overflow-y-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center space-x-2">
+            <h3 className="text-base font-bold text-slate-900 flex items-center space-x-2">
               <span>Create Legal Fee Quotation</span>
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">Formal proposal and fee quote for client sign-off</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Generate & dispatch formal fee proposals for ERP matters or prospective external clients
+            </p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-[#202230]">
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+          >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-400 mb-1 font-medium">Select Matter / Prospect</label>
-            <select
-              value={matterId}
-              onChange={(e) => {
-                setMatterId(e.target.value);
-                const selected = matters.find((m) => m.id === e.target.value);
-                if (selected) setClientName(selected.clientName);
-              }}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-            >
-              {matters.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.matterNumber} - {m.title} ({m.clientName})
-                </option>
-              ))}
-            </select>
-          </div>
+        {/* Client Category Tabs */}
+        <div className="flex bg-slate-100 p-1 rounded-2xl">
+          <button
+            type="button"
+            onClick={() => setClientType('matter')}
+            className={`flex-1 flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+              clientType === 'matter'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Briefcase className={`w-3.5 h-3.5 ${clientType === 'matter' ? 'text-cyan-600' : 'text-slate-400'}`} />
+            <span>Existing ERP Case / Matter</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setClientType('external')}
+            className={`flex-1 flex items-center justify-center space-x-2 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+              clientType === 'external'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <UserPlus className={`w-3.5 h-3.5 ${clientType === 'external' ? 'text-cyan-600' : 'text-slate-400'}`} />
+            <span>New / External Client (Not in ERP)</span>
+          </button>
+        </div>
 
-          <div>
-            <label className="block text-slate-400 mb-1 font-medium">Client Legal Entity</label>
-            <input
-              type="text"
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-              required
-            />
-          </div>
+        <form onSubmit={(e) => { e.preventDefault(); handleSave(false); }} className="space-y-4 text-xs">
+          {/* CLIENT TYPE 1: Existing ERP Case */}
+          {clientType === 'matter' && (
+            <div className="space-y-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <div>
+                <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Select Matter / Prospect in ERP</label>
+                <select
+                  value={matterId}
+                  onChange={(e) => {
+                    setMatterId(e.target.value);
+                    const selected = matters.find((m) => m.id === e.target.value);
+                    if (selected) {
+                      setMatterClientName(selected.clientName);
+                    }
+                  }}
+                  className="w-full p-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                >
+                  {matters.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.matterNumber} - {m.title} ({m.clientName})
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Client Legal Entity</label>
+                  <input
+                    type="text"
+                    value={matterClientName}
+                    onChange={(e) => setMatterClientName(e.target.value)}
+                    placeholder="e.g. Lucy Waithera"
+                    className="w-full p-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Client Email (for quotation dispatch)</label>
+                  <div className="relative">
+                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                    <input
+                      type="email"
+                      value={matterClientEmail}
+                      onChange={(e) => setMatterClientEmail(e.target.value)}
+                      placeholder="client@company.com"
+                      className="w-full pl-9 pr-2.5 py-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* CLIENT TYPE 2: New / External Client NOT in ERP */}
+          {clientType === 'external' && (
+            <div className="space-y-3 p-3.5 rounded-2xl bg-cyan-50/50 border border-cyan-200/80">
+              <div className="flex items-start space-x-2 text-cyan-900 text-xs">
+                <Globe className="w-4 h-4 text-cyan-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-bold">External Client Direct Proposal</span>
+                  <p className="text-[11px] text-cyan-800 mt-0.5">
+                    Send a quote directly to any external business or individual without registering an ERP case first.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">
+                    Client / Individual Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={externalClientName}
+                    onChange={(e) => setExternalClientName(e.target.value)}
+                    placeholder="e.g. Acme Africa Ltd / Dr. Peter Kiptoo"
+                    className="w-full p-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">
+                    Recipient Email Address <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                    <input
+                      type="email"
+                      value={externalClientEmail}
+                      onChange={(e) => setExternalClientEmail(e.target.value)}
+                      placeholder="e.g. legal@acmeafrica.co.ke"
+                      className="w-full pl-9 pr-2.5 py-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Contact Phone / WhatsApp</label>
+                  <div className="relative">
+                    <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={externalClientPhone}
+                      onChange={(e) => setExternalClientPhone(e.target.value)}
+                      placeholder="e.g. +254 700 123 456"
+                      className="w-full pl-9 pr-2.5 py-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Company / Entity Title (Optional)</label>
+                  <input
+                    type="text"
+                    value={externalCompany}
+                    onChange={(e) => setExternalCompany(e.target.value)}
+                    placeholder="e.g. Acme Global Logistics Group"
+                    className="w-full p-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">
+                    Proposed Matter / Engagement Title <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={externalEngagementTitle}
+                    onChange={(e) => setExternalEngagementTitle(e.target.value)}
+                    placeholder="e.g. Cross-Border Joint Venture & IP Licensing"
+                    className="w-full p-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Practice Area</label>
+                  <select
+                    value={externalPracticeArea}
+                    onChange={(e) => setExternalPracticeArea(e.target.value)}
+                    className="w-full p-2.5 rounded-xl bg-white text-slate-900 border border-slate-200 focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
+                  >
+                    <option value="Commercial Practice">Commercial Practice</option>
+                    <option value="Corporate & M&A">Corporate & M&A</option>
+                    <option value="Banking & Finance">Banking & Finance</option>
+                    <option value="Real Estate & Conveyancing">Real Estate & Conveyancing</option>
+                    <option value="Intellectual Property">Intellectual Property</option>
+                    <option value="Employment & Labour">Employment & Labour</option>
+                    <option value="Litigation & Dispute Resolution">Litigation & Dispute Resolution</option>
+                    <option value="Tax & Regulatory Advisory">Tax & Regulatory Advisory</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* PRICING & CURRENCY ROW */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Professional Fees ($)</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Currency</label>
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as 'KES' | 'USD')}
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-semibold border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
+              >
+                <option value="KES">KES - Kenya Shillings</option>
+                <option value="USD">USD - US Dollars ($)</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Professional Fees</label>
               <input
                 type="number"
                 value={feeAmount}
                 onChange={(e) => setFeeAmount(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
                 required
               />
             </div>
+
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Estimated Disbursements ($)</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Est. Disbursements</label>
               <input
                 type="number"
                 value={disbursements}
                 onChange={(e) => setDisbursements(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
               />
             </div>
           </div>
 
+          {/* TOTAL QUOTE BANNER */}
+          <div className="p-3 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between">
+            <span className="font-semibold text-slate-600 text-xs">Total Quoted Proposal Cap:</span>
+            <span className="font-mono font-bold text-slate-900 text-sm">
+              {currency} {calculatedTotal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            </span>
+          </div>
+
+          {/* EXPIRY DATE */}
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Quotation Expiry Date</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Quotation Expiry Date</label>
             <input
               type="date"
               value={expiryDate}
               onChange={(e) => setExpiryDate(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
               required
             />
           </div>
 
+          {/* SCOPE OF SERVICES */}
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Scope of Legal Services</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Scope of Legal Services</label>
             <textarea
               rows={3}
               value={scopeOfWork}
               onChange={(e) => setScopeOfWork(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
               required
             />
           </div>
 
+          {/* TERMS & NOTES */}
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Terms & Proposal Notes</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Terms & Engagement Notes</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-[#262838]">
+          {/* Error Message */}
+          {emailError && (
+            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-center space-x-2 text-rose-700 text-xs">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+              <span>{emailError}</span>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white bg-[#202230]"
+              className="w-full sm:w-auto px-4 py-2.5 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-semibold transition-colors"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-white font-semibold shadow-lg shadow-cyan-500/20"
-            >
-              Save Quotation
-            </button>
+
+            <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
+              <button
+                type="button"
+                onClick={() => handleSave(false)}
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-200 font-semibold transition-colors"
+              >
+                Save as Draft
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSave(true)}
+                className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold shadow-md shadow-cyan-600/20 transition-colors flex items-center justify-center space-x-1.5"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Send Quotation</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -267,21 +546,21 @@ export const NewEstimateModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-xl bg-[#161722] border border-[#262838] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#262838] pb-3">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-xl bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <h3 className="text-sm font-bold text-white">Generate Legal Budget Estimate</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Define phased estimates, hourly rates, and fee caps</p>
+            <h3 className="text-base font-bold text-slate-900">Generate Legal Budget Estimate</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Define phased estimates, hourly rates, and fee caps</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-[#202230]">
+          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Select Matter</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Select Matter</label>
             <select
               value={matterId}
               onChange={(e) => {
@@ -289,7 +568,7 @@ export const NewEstimateModal: React.FC<{
                 const selected = matters.find((m) => m.id === e.target.value);
                 if (selected) setClientName(selected.clientName);
               }}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             >
               {matters.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -301,43 +580,43 @@ export const NewEstimateModal: React.FC<{
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Hourly Rate ($)</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Hourly Rate ($)</label>
               <input
                 type="number"
                 value={hourlyRate}
                 onChange={(e) => setHourlyRate(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
                 required
               />
             </div>
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Estimated Hours</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Estimated Hours</label>
               <input
                 type="number"
                 value={estimatedHours}
                 onChange={(e) => setEstimatedHours(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
                 required
               />
             </div>
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Disbursements ($)</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Disbursements ($)</label>
               <input
                 type="number"
                 value={estimatedDisbursements}
                 onChange={(e) => setEstimatedDisbursements(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
               />
             </div>
           </div>
 
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-slate-400 font-medium">Phases & Milestone Budget Allocation</label>
+              <label className="block text-slate-700 font-semibold text-xs">Phases & Milestone Budget Allocation</label>
               <button
                 type="button"
                 onClick={handleAddPhase}
-                className="text-[11px] text-cyan-400 hover:text-cyan-300 font-semibold flex items-center space-x-1"
+                className="text-[11px] text-cyan-600 hover:text-cyan-700 font-semibold flex items-center space-x-1"
               >
                 <Plus className="w-3 h-3" />
                 <span>Add Phase</span>
@@ -345,7 +624,7 @@ export const NewEstimateModal: React.FC<{
             </div>
             <div className="space-y-2">
               {phases.map((phase, idx) => (
-                <div key={idx} className="flex items-center gap-2 p-2.5 rounded-xl bg-[#202230] border border-[#2d3044]">
+                <div key={idx} className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                   <input
                     type="text"
                     value={phase.phaseName}
@@ -354,7 +633,7 @@ export const NewEstimateModal: React.FC<{
                       updated[idx].phaseName = e.target.value;
                       setPhases(updated);
                     }}
-                    className="flex-1 px-2 py-1 rounded-lg bg-[#161722] text-white border border-[#262838]"
+                    className="flex-1 px-3 py-1.5 rounded-lg bg-white text-slate-900 border border-slate-200 focus:border-cyan-600 focus:outline-none text-xs font-medium"
                     placeholder="Phase name"
                   />
                   <div className="w-20">
@@ -368,19 +647,19 @@ export const NewEstimateModal: React.FC<{
                         updated[idx].amount = hrs * (parseFloat(hourlyRate) || 0);
                         setPhases(updated);
                       }}
-                      className="w-full px-2 py-1 rounded-lg bg-[#161722] text-white font-mono text-right border border-[#262838]"
+                      className="w-full px-2 py-1.5 rounded-lg bg-white text-slate-900 font-mono text-right border border-slate-200 focus:border-cyan-600 focus:outline-none text-xs font-medium"
                       placeholder="Hours"
                     />
                   </div>
-                  <span className="text-[10px] text-slate-500">hrs</span>
-                  <div className="w-24 text-right font-mono text-cyan-400 font-semibold">
+                  <span className="text-[10px] text-slate-500 font-medium">hrs</span>
+                  <div className="w-24 text-right font-mono text-cyan-600 font-bold text-xs">
                     ${phase.amount.toLocaleString()}
                   </div>
                   {phases.length > 1 && (
                     <button
                       type="button"
                       onClick={() => handleRemovePhase(idx)}
-                      className="p-1 text-slate-500 hover:text-rose-400"
+                      className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -391,37 +670,37 @@ export const NewEstimateModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Valid Until Date</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Valid Until Date</label>
             <input
               type="date"
               value={validUntil}
               onChange={(e) => setValidUntil(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
               required
             />
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Estimate Assumptions & Collars</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Estimate Assumptions & Collars</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-[#262838]">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white bg-[#202230]"
+              className="px-4 py-2 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-semibold transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-white font-semibold shadow-lg shadow-cyan-500/20"
+              className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold shadow-md shadow-cyan-600/20 transition-colors"
             >
               Save Estimate
             </button>
@@ -433,218 +712,7 @@ export const NewEstimateModal: React.FC<{
 };
 
 // ==========================================
-// 3. NEW RECURRING INVOICE MODAL
-// ==========================================
-export const NewRecurringModal: React.FC<{
-  isOpen: boolean;
-  onClose: () => void;
-  onSubmit: (rec: FinanceRecurringInvoice) => void;
-  matters: Matter[];
-  tenant: Tenant;
-  currentUser: AppUser;
-}> = ({ isOpen, onClose, onSubmit, matters, tenant, currentUser }) => {
-  const [profileName, setProfileName] = useState('Monthly Corporate General Counsel Retainer');
-  const [matterId, setMatterId] = useState(matters[0]?.id || '');
-  const [clientName, setClientName] = useState(matters[0]?.clientName || '');
-  const [frequency, setFrequency] = useState<'Weekly' | 'Monthly' | 'Quarterly' | 'Annual'>('Monthly');
-  const [feeAmount, setFeeAmount] = useState('25000');
-  const [disbursements, setDisbursements] = useState('1000');
-  const [startDate, setStartDate] = useState('2026-10-01');
-  const [totalCycles, setTotalCycles] = useState('12');
-  const [paymentMethod, setPaymentMethod] = useState('ACH Direct Debit');
-  const [autoSendEmail, setAutoSendEmail] = useState(true);
-  const [notes, setNotes] = useState('Covers up to 35 billable hours of general advisory monthly.');
-
-  if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const targetMatter = matters.find((m) => m.id === matterId);
-    const fee = parseFloat(feeAmount) || 0;
-    const disb = parseFloat(disbursements) || 0;
-    const cycles = totalCycles ? parseInt(totalCycles, 10) : undefined;
-
-    const newRec: FinanceRecurringInvoice = {
-      id: `rec_${Date.now()}`,
-      tenantId: tenant.id,
-      profileNumber: `REC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      profileName,
-      clientName: clientName || targetMatter?.clientName || 'Corporate Client',
-      matterTitle: targetMatter?.title || 'General Legal Retainer',
-      practiceArea: targetMatter?.practiceArea || 'Corporate & M&A',
-      frequency,
-      feeAmount: fee,
-      disbursements: disb,
-      totalAmount: fee + disb,
-      startDate,
-      nextRunDate: startDate,
-      completedCycles: 0,
-      totalCycles: cycles,
-      status: 'Active',
-      autoSendEmail,
-      paymentMethod,
-      responsibleAttorney: currentUser.name,
-      notes,
-    };
-
-    onSubmit(newRec);
-    onClose();
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-[#161722] border border-[#262838] rounded-3xl p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-[#262838] pb-3">
-          <div>
-            <h3 className="text-sm font-bold text-white">Create Recurring Retainer Profile</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Automate scheduled billing for ongoing legal retainers</p>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-[#202230]">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-400 mb-1 font-medium">Profile Name</label>
-            <input
-              type="text"
-              value={profileName}
-              onChange={(e) => setProfileName(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-slate-400 mb-1 font-medium">Select Matter</label>
-            <select
-              value={matterId}
-              onChange={(e) => {
-                setMatterId(e.target.value);
-                const selected = matters.find((m) => m.id === e.target.value);
-                if (selected) setClientName(selected.clientName);
-              }}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-            >
-              {matters.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.matterNumber} - {m.title} ({m.clientName})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-slate-400 mb-1 font-medium">Frequency</label>
-              <select
-                value={frequency}
-                onChange={(e) => setFrequency(e.target.value as any)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-              >
-                <option value="Weekly">Weekly</option>
-                <option value="Monthly">Monthly</option>
-                <option value="Quarterly">Quarterly</option>
-                <option value="Annual">Annual</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-slate-400 mb-1 font-medium">Total Cycles (blank = ongoing)</label>
-              <input
-                type="number"
-                value={totalCycles}
-                onChange={(e) => setTotalCycles(e.target.value)}
-                placeholder="12"
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-slate-400 mb-1 font-medium">Recurring Fee Amount ($)</label>
-              <input
-                type="number"
-                value={feeAmount}
-                onChange={(e) => setFeeAmount(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-slate-400 mb-1 font-medium">Estimated Disb. ($)</label>
-              <input
-                type="number"
-                value={disbursements}
-                onChange={(e) => setDisbursements(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-slate-400 mb-1 font-medium">Start Date / 1st Run</label>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-slate-400 mb-1 font-medium">Payment Method</label>
-              <select
-                value={paymentMethod}
-                onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
-              >
-                <option value="ACH Direct Debit">ACH Direct Debit</option>
-                <option value="IOLTA Trust Drawdown">IOLTA Trust Drawdown</option>
-                <option value="Wire Transfer">Wire Transfer</option>
-                <option value="Credit Card">Credit Card</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2 pt-1">
-            <input
-              type="checkbox"
-              id="autoEmail"
-              checked={autoSendEmail}
-              onChange={(e) => setAutoSendEmail(e.target.checked)}
-              className="w-4 h-4 rounded text-cyan-500 bg-[#202230] border-[#2d3044] focus:ring-0"
-            />
-            <label htmlFor="autoEmail" className="text-slate-300">
-              Automatically dispatch PDF invoice to client billing contact on each cycle run
-            </label>
-          </div>
-
-          <div className="flex justify-end space-x-2 pt-3 border-t border-[#262838]">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white bg-[#202230]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-white font-semibold shadow-lg shadow-cyan-500/20"
-            >
-              Create Retainer Profile
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-// ==========================================
-// 4. NEW CREDIT NOTE MODAL
+// 3. NEW CREDIT NOTE MODAL
 // ==========================================
 export const NewCreditNoteModal: React.FC<{
   isOpen: boolean;
@@ -690,25 +758,25 @@ export const NewCreditNoteModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-[#161722] border border-[#262838] rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-[#262838] pb-3">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <h3 className="text-sm font-bold text-white">Issue Credit Note / Fee Adjustment</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Apply courtesy discounts, write-downs, or fee corrections</p>
+            <h3 className="text-base font-bold text-slate-900">Issue Credit Note / Fee Adjustment</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Apply courtesy discounts, write-downs, or fee corrections</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-[#202230]">
+          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Select Target Invoice</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Select Target Invoice</label>
             <select
               value={invoiceId}
               onChange={(e) => setInvoiceId(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             >
               {sales.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -719,19 +787,19 @@ export const NewCreditNoteModal: React.FC<{
           </div>
 
           {targetSale && (
-            <div className="p-3 rounded-2xl bg-[#202230] border border-[#2d3044] space-y-1">
-              <div className="text-slate-400">Matter: <span className="text-white font-medium">{targetSale.matterTitle}</span></div>
-              <div className="text-slate-400">Current Outstanding Balance: <span className="text-amber-400 font-mono font-bold">${targetSale.balanceDue.toLocaleString()}</span></div>
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+              <div className="text-slate-500 font-medium">Matter: <span className="text-slate-900 font-semibold">{targetSale.matterTitle}</span></div>
+              <div className="text-slate-500 font-medium">Current Outstanding Balance: <span className="text-amber-600 font-mono font-bold">${targetSale.balanceDue.toLocaleString()}</span></div>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Adjustment Reason</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Adjustment Reason</label>
               <select
                 value={reason}
                 onChange={(e) => setReason(e.target.value as any)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
               >
                 <option value="Courtesy Discount">Courtesy Discount</option>
                 <option value="Disputed Billing Adjustment">Disputed Billing Adjustment</option>
@@ -743,38 +811,38 @@ export const NewCreditNoteModal: React.FC<{
             </div>
 
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Credit Amount ($)</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Credit Amount ($)</label>
               <input
                 type="number"
                 value={creditAmount}
                 onChange={(e) => setCreditAmount(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-rose-400 font-mono font-bold border border-[#2d3044] focus:outline-none focus:border-rose-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-rose-600 font-mono font-bold border border-slate-200 focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Approval Memo & Notes</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Approval Memo & Notes</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-[#262838]">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white bg-[#202230]"
+              className="px-4 py-2 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-semibold transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold shadow-lg shadow-rose-500/20"
+              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-md shadow-rose-600/20 transition-colors"
             >
               Issue Credit Note
             </button>
@@ -839,21 +907,21 @@ export const RecordPaymentModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-[#161722] border border-[#262838] rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-[#262838] pb-3">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-4">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div>
-            <h3 className="text-sm font-bold text-white">Record Client Payment Received</h3>
-            <p className="text-xs text-slate-400 mt-0.5">Post funds remittance and generate formal receipt</p>
+            <h3 className="text-base font-bold text-slate-900">Record Client Payment Received</h3>
+            <p className="text-xs text-slate-500 mt-0.5">Post funds remittance and generate formal receipt</p>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-[#202230]">
+          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Select Invoice</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Select Invoice</label>
             <select
               value={invoiceId}
               onChange={(e) => {
@@ -861,7 +929,7 @@ export const RecordPaymentModal: React.FC<{
                 const s = sales.find((sale) => sale.id === e.target.value);
                 if (s) setAmount(s.balanceDue.toString());
               }}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             >
               {sales.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -872,37 +940,37 @@ export const RecordPaymentModal: React.FC<{
           </div>
 
           {currentSale && (
-            <div className="p-3 rounded-2xl bg-[#202230] border border-[#2d3044] space-y-1">
-              <div className="flex justify-between text-slate-400">
+            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
+              <div className="flex justify-between text-slate-500 font-medium">
                 <span>Invoice Total:</span>
-                <span className="font-mono text-white">${currentSale.totalAmount.toLocaleString()}</span>
+                <span className="font-mono text-slate-900 font-bold">${currentSale.totalAmount.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-slate-500 font-medium">
                 <span>Current Balance Due:</span>
-                <span className="font-mono font-bold text-amber-400">${currentSale.balanceDue.toLocaleString()}</span>
+                <span className="font-mono font-bold text-amber-600">${currentSale.balanceDue.toLocaleString()}</span>
               </div>
             </div>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Amount Received ($)</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Amount Received ($)</label>
               <input
                 type="number"
                 step="0.01"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-emerald-400 font-mono font-bold border border-[#2d3044] focus:outline-none focus:border-emerald-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-emerald-600 font-mono font-bold border border-slate-200 focus:bg-white focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20"
                 required
               />
             </div>
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Payment Date</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Payment Date</label>
               <input
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
                 required
               />
             </div>
@@ -910,11 +978,11 @@ export const RecordPaymentModal: React.FC<{
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Payment Method</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Payment Method</label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value as any)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
               >
                 <option value="Wire Transfer">Wire Transfer</option>
                 <option value="IOLTA Trust Drawdown">IOLTA Trust Drawdown</option>
@@ -925,23 +993,23 @@ export const RecordPaymentModal: React.FC<{
               </select>
             </div>
             <div>
-              <label className="block text-slate-400 mb-1 font-medium">Reference # / Trx ID</label>
+              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Reference # / Trx ID</label>
               <input
                 type="text"
                 value={referenceNumber}
                 onChange={(e) => setReferenceNumber(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-[#202230] text-white font-mono border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 font-mono font-medium border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Deposit Destination Account</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Deposit Destination Account</label>
             <select
               value={depositedToAccount}
               onChange={(e) => setDepositedToAccount(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             >
               <option value="Operating Cash Bank (JPMorgan)">Operating Cash Bank (JPMorgan)</option>
               <option value="Merchant Settlement Bank">Merchant Settlement Bank (Stripe/Card)</option>
@@ -950,26 +1018,26 @@ export const RecordPaymentModal: React.FC<{
           </div>
 
           <div>
-            <label className="block text-slate-400 mb-1 font-medium">Remittance Memo / Notes</label>
+            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Remittance Memo / Notes</label>
             <input
               type="text"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-[#202230] text-white border border-[#2d3044] focus:outline-none focus:border-cyan-500"
+              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
             />
           </div>
 
-          <div className="flex justify-end space-x-2 pt-3 border-t border-[#262838]">
+          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-400 hover:text-white bg-[#202230]"
+              className="px-4 py-2 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-semibold transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white font-semibold shadow-lg shadow-emerald-500/20"
+              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-md shadow-emerald-600/20 transition-colors"
             >
               Confirm & Post Receipt
             </button>
@@ -981,12 +1049,12 @@ export const RecordPaymentModal: React.FC<{
 };
 
 // ==========================================
-// 6. GENERIC DOCUMENT PREVIEW MODAL
+// 5. GENERIC DOCUMENT PREVIEW MODAL
 // ==========================================
 export const DocumentPreviewModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
-  documentType: 'quotation' | 'estimate' | 'invoice' | 'recurring' | 'credit_note' | 'payment_received';
+  documentType: 'quotation' | 'estimate' | 'invoice' | 'credit_note' | 'payment_received';
   data: any;
   tenant: Tenant;
   currentUser?: AppUser;
@@ -1001,8 +1069,6 @@ export const DocumentPreviewModal: React.FC<{
         return `PRELIMINARY BUDGET ESTIMATE: ${data.estimateNumber}`;
       case 'invoice':
         return `PROFESSIONAL FEE INVOICE: ${data.invoiceNumber}`;
-      case 'recurring':
-        return `RETAINER SCHEDULE: ${data.profileNumber}`;
       case 'credit_note':
         return `CREDIT NOTE MEMORANDUM: ${data.creditNoteNumber}`;
       case 'payment_received':
@@ -1013,63 +1079,76 @@ export const DocumentPreviewModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl bg-[#161722] border border-[#262838] rounded-3xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
         {/* Modal Top Bar */}
-        <div className="flex items-center justify-between border-b border-[#262838] pb-3">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center space-x-2">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">{getDocTitle()}</h3>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+            <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider">{getDocTitle()}</h3>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200">
               {data.status || 'Active'}
             </span>
           </div>
           <div className="flex items-center space-x-2">
             <button
               onClick={() => window.print()}
-              className="p-1.5 rounded-xl bg-[#202230] text-slate-300 hover:text-white transition-all flex items-center space-x-1.5 text-xs font-semibold px-2.5"
+              className="p-1.5 rounded-xl bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200 transition-all flex items-center space-x-1.5 text-xs font-semibold px-2.5"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print</span>
             </button>
-            <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-white bg-[#202230]">
+            <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
         {/* Formal Printable Document Layout */}
-        <div className="p-6 rounded-2xl bg-[#1c1e2d] border border-[#262838] space-y-6 text-xs text-slate-300 shadow-inner">
+        <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 space-y-6 text-xs text-slate-700 shadow-xs">
           {/* Law Firm Header */}
-          <div className="flex justify-between items-start border-b border-[#2d3044] pb-4">
+          <div className="flex justify-between items-start border-b border-slate-200 pb-4">
             <div>
-              <div className="text-base font-bold text-white tracking-wide">{tenant.firmName}</div>
-              <div className="text-[11px] text-slate-400 mt-0.5">Barristers, Solicitors & Commercial Advocates</div>
-              <div className="text-[10px] text-slate-500 mt-1">
+              <div className="text-base font-bold text-slate-900 tracking-wide">{tenant.firmName}</div>
+              <div className="text-[11px] text-slate-500 mt-0.5">Barristers, Solicitors & Commercial Advocates</div>
+              <div className="text-[10px] text-slate-400 mt-1">
                 Attorney Reg: BAR-{tenant.id.toUpperCase()} • Client Trust Account Monitored
               </div>
             </div>
             <div className="text-right">
-              <div className="font-mono text-cyan-400 font-bold text-sm">
+              <div className="font-mono text-cyan-600 font-bold text-sm">
                 {data.quotationNumber || data.estimateNumber || data.invoiceNumber || data.profileNumber || data.creditNoteNumber || data.receiptNumber}
               </div>
-              <div className="text-slate-400 mt-0.5">Date: {data.issueDate || data.createdDate || data.paymentDate || data.startDate}</div>
-              {data.dueDate && <div className="text-amber-400 font-medium">Due: {data.dueDate}</div>}
-              {data.expiryDate && <div className="text-amber-400 font-medium">Valid Until: {data.expiryDate}</div>}
-              {data.validUntil && <div className="text-amber-400 font-medium">Valid Until: {data.validUntil}</div>}
+              <div className="text-slate-500 mt-0.5">Date: {data.issueDate || data.createdDate || data.paymentDate || data.startDate}</div>
+              {data.dueDate && <div className="text-amber-600 font-medium">Due: {data.dueDate}</div>}
+              {data.expiryDate && <div className="text-amber-600 font-medium">Valid Until: {data.expiryDate}</div>}
+              {data.validUntil && <div className="text-amber-600 font-medium">Valid Until: {data.validUntil}</div>}
             </div>
           </div>
 
           {/* Client & Matter Details */}
-          <div className="grid grid-cols-2 gap-4 p-3.5 rounded-xl bg-[#161722] border border-[#262838]">
+          <div className="grid grid-cols-2 gap-4 p-3.5 rounded-xl bg-white border border-slate-200">
             <div>
-              <span className="text-slate-500 uppercase tracking-wider text-[10px] font-semibold">Client / Recipient:</span>
-              <div className="text-white font-bold text-sm mt-0.5">{data.clientName}</div>
-              <div className="text-slate-400 text-[11px] mt-0.5">Matter: {data.matterTitle}</div>
+              <span className="text-slate-400 uppercase tracking-wider text-[10px] font-semibold">Client / Recipient:</span>
+              <div className="text-slate-900 font-bold text-sm mt-0.5 flex items-center space-x-1.5">
+                <span>{data.clientName}</span>
+                {data.isExternalClient && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] bg-amber-50 text-amber-700 border border-amber-200 font-semibold">
+                    External
+                  </span>
+                )}
+              </div>
+              {data.clientEmail && (
+                <div className="text-slate-500 font-mono text-[11px] mt-0.5">Email: {data.clientEmail}</div>
+              )}
+              {data.clientPhone && (
+                <div className="text-slate-500 font-mono text-[11px] mt-0.5">Tel: {data.clientPhone}</div>
+              )}
+              <div className="text-slate-500 text-[11px] mt-0.5">Engagement: {data.matterTitle}</div>
             </div>
             <div>
-              <span className="text-slate-500 uppercase tracking-wider text-[10px] font-semibold">Counsel / Representative:</span>
-              <div className="text-white font-semibold mt-0.5">{data.responsibleAttorney || data.recordedBy || data.approvedBy}</div>
-              <div className="text-slate-400 text-[11px] mt-0.5">Practice: {data.practiceArea || 'Commercial'}</div>
+              <span className="text-slate-400 uppercase tracking-wider text-[10px] font-semibold">Counsel / Representative:</span>
+              <div className="text-slate-900 font-semibold mt-0.5">{data.responsibleAttorney || data.recordedBy || data.approvedBy}</div>
+              <div className="text-slate-500 text-[11px] mt-0.5">Practice: {data.practiceArea || 'Commercial'}</div>
             </div>
           </div>
 
@@ -1077,21 +1156,21 @@ export const DocumentPreviewModal: React.FC<{
           {documentType === 'quotation' && (
             <div className="space-y-3">
               <div>
-                <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider">Scope of Representation:</span>
-                <p className="text-slate-200 mt-1 leading-relaxed p-3 rounded-xl bg-[#161722] border border-[#262838]">
+                <span className="text-slate-500 font-semibold uppercase text-[10px] tracking-wider">Scope of Representation:</span>
+                <p className="text-slate-800 mt-1 leading-relaxed p-3 rounded-xl bg-white border border-slate-200">
                   {data.scopeOfWork}
                 </p>
               </div>
-              <div className="space-y-1.5 p-3 rounded-xl bg-[#161722] border border-[#262838] font-mono">
-                <div className="flex justify-between">
+              <div className="space-y-1.5 p-3 rounded-xl bg-white border border-slate-200 font-mono">
+                <div className="flex justify-between text-slate-600">
                   <span>Professional Services Fee:</span>
-                  <span>${data.feeAmount?.toLocaleString()}</span>
+                  <span className="text-slate-900 font-medium">${data.feeAmount?.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between">
+                <div className="flex justify-between text-slate-600">
                   <span>Estimated Out-of-Pocket Disbursements:</span>
-                  <span>${data.disbursements?.toLocaleString()}</span>
+                  <span className="text-slate-900 font-medium">${data.disbursements?.toLocaleString()}</span>
                 </div>
-                <div className="border-t border-[#2d3044] pt-1.5 flex justify-between font-bold text-white text-sm">
+                <div className="border-t border-slate-200 pt-1.5 flex justify-between font-bold text-slate-900 text-sm">
                   <span>Total Quoted Amount:</span>
                   <span>${data.totalAmount?.toLocaleString()}</span>
                 </div>
@@ -1101,22 +1180,22 @@ export const DocumentPreviewModal: React.FC<{
 
           {documentType === 'estimate' && (
             <div className="space-y-3">
-              <div className="flex justify-between items-center text-slate-300 font-mono p-3 rounded-xl bg-[#161722] border border-[#262838]">
+              <div className="flex justify-between items-center text-slate-700 font-mono p-3 rounded-xl bg-white border border-slate-200">
                 <span>Rate Basis:</span>
-                <span>{data.estimatedHours} Billable Hours @ ${data.hourlyRate}/hour</span>
+                <span className="font-semibold text-slate-900">{data.estimatedHours} Billable Hours @ ${data.hourlyRate}/hour</span>
               </div>
               {data.phases && (
                 <div className="space-y-2">
-                  <span className="text-slate-400 font-semibold uppercase text-[10px] tracking-wider">Milestone Breakdown:</span>
+                  <span className="text-slate-500 font-semibold uppercase text-[10px] tracking-wider">Milestone Breakdown:</span>
                   {data.phases.map((phase: any, i: number) => (
-                    <div key={i} className="flex justify-between items-center p-2.5 rounded-xl bg-[#161722] border border-[#262838] font-mono text-[11px]">
-                      <span className="text-white">{phase.phaseName} ({phase.hours} hrs)</span>
-                      <span className="font-bold text-cyan-400">${phase.amount.toLocaleString()}</span>
+                    <div key={i} className="flex justify-between items-center p-2.5 rounded-xl bg-white border border-slate-200 font-mono text-[11px]">
+                      <span className="text-slate-800">{phase.phaseName} ({phase.hours} hrs)</span>
+                      <span className="font-bold text-cyan-600">${phase.amount.toLocaleString()}</span>
                     </div>
                   ))}
                 </div>
               )}
-              <div className="border-t border-[#2d3044] pt-2 flex justify-between font-bold text-white text-sm font-mono">
+              <div className="border-t border-slate-200 pt-2 flex justify-between font-bold text-slate-900 text-sm font-mono">
                 <span>Total Estimated Project Cap:</span>
                 <span>${data.totalAmount?.toLocaleString()}</span>
               </div>
@@ -1125,61 +1204,32 @@ export const DocumentPreviewModal: React.FC<{
 
           {documentType === 'invoice' && (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-[#161722] border border-[#262838] space-y-1.5 font-mono">
-                <div className="flex justify-between text-slate-300">
+              <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1.5 font-mono">
+                <div className="flex justify-between text-slate-600">
                   <span>Counsel Professional Services:</span>
-                  <span>${data.feeAmount?.toLocaleString()}</span>
+                  <span className="text-slate-900 font-medium">${data.feeAmount?.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-slate-300">
+                <div className="flex justify-between text-slate-600">
                   <span>Direct Disbursements & Filing Fees:</span>
-                  <span>${data.disbursements?.toLocaleString()}</span>
+                  <span className="text-slate-900 font-medium">${data.disbursements?.toLocaleString()}</span>
                 </div>
-                <div className="border-t border-[#2d3044] pt-1.5 flex justify-between font-bold text-white text-sm">
+                <div className="border-t border-slate-200 pt-1.5 flex justify-between font-bold text-slate-900 text-sm">
                   <span>Total Invoiced:</span>
                   <span>${data.totalAmount?.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between text-emerald-400">
+                <div className="flex justify-between text-emerald-600">
                   <span>Remittances Paid / Settled:</span>
                   <span>-${data.paidAmount?.toLocaleString()}</span>
                 </div>
-                <div className="flex justify-between font-bold text-amber-400 border-t border-[#2d3044] pt-1.5 text-sm">
+                <div className="flex justify-between font-bold text-amber-600 border-t border-slate-200 pt-1.5 text-sm">
                   <span>Remaining Balance Due:</span>
                   <span>${data.balanceDue?.toLocaleString()}</span>
                 </div>
               </div>
               {data.notes && (
-                <div className="p-3 rounded-xl bg-[#161722] border border-[#262838]">
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Billing Narrative:</span>
-                  <p className="text-slate-300 mt-1 italic">{data.notes}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {documentType === 'recurring' && (
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-[#161722] border border-[#262838] space-y-2 font-mono">
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Frequency:</span>
-                  <span className="text-cyan-400 font-bold">{data.frequency} Retainer</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Recurring Amount:</span>
-                  <span className="text-white font-bold">${data.totalAmount?.toLocaleString()} / cycle</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Completed Billing Cycles:</span>
-                  <span className="text-white">{data.completedCycles} {data.totalCycles ? `/ ${data.totalCycles}` : ''}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-400">Preferred Settlement Method:</span>
-                  <span className="text-white">{data.paymentMethod}</span>
-                </div>
-              </div>
-              {data.notes && (
-                <div className="p-3 rounded-xl bg-[#161722] border border-[#262838]">
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Retainer Scope Terms:</span>
-                  <p className="text-slate-300 mt-1 italic">{data.notes}</p>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <span className="text-slate-500 font-semibold uppercase text-[10px]">Billing Narrative:</span>
+                  <p className="text-slate-700 mt-1 italic">{data.notes}</p>
                 </div>
               )}
             </div>
@@ -1187,24 +1237,24 @@ export const DocumentPreviewModal: React.FC<{
 
           {documentType === 'credit_note' && (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-[#161722] border border-[#262838] space-y-2 font-mono">
+              <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2 font-mono">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Original Invoice Applied:</span>
-                  <span className="text-cyan-400 font-bold">{data.originalInvoiceNumber}</span>
+                  <span className="text-slate-500">Original Invoice Applied:</span>
+                  <span className="text-cyan-600 font-bold">{data.originalInvoiceNumber}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Credit Reason:</span>
-                  <span className="text-amber-400 font-semibold">{data.reason}</span>
+                  <span className="text-slate-500">Credit Reason:</span>
+                  <span className="text-amber-600 font-semibold">{data.reason}</span>
                 </div>
-                <div className="flex justify-between border-t border-[#2d3044] pt-2 text-sm">
-                  <span className="text-rose-400 font-bold">Credit Memo Total:</span>
-                  <span className="text-rose-400 font-bold font-mono">-${data.creditAmount?.toLocaleString()}</span>
+                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm">
+                  <span className="text-rose-600 font-bold">Credit Memo Total:</span>
+                  <span className="text-rose-600 font-bold font-mono">-${data.creditAmount?.toLocaleString()}</span>
                 </div>
               </div>
               {data.notes && (
-                <div className="p-3 rounded-xl bg-[#161722] border border-[#262838]">
-                  <span className="text-slate-400 font-semibold uppercase text-[10px]">Approval Notes:</span>
-                  <p className="text-slate-300 mt-1 italic">{data.notes}</p>
+                <div className="p-3 rounded-xl bg-white border border-slate-200">
+                  <span className="text-slate-500 font-semibold uppercase text-[10px]">Approval Notes:</span>
+                  <p className="text-slate-700 mt-1 italic">{data.notes}</p>
                 </div>
               )}
             </div>
@@ -1212,44 +1262,44 @@ export const DocumentPreviewModal: React.FC<{
 
           {documentType === 'payment_received' && (
             <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-[#161722] border border-[#262838] space-y-2 font-mono">
+              <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2 font-mono">
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Settled Against Invoice:</span>
-                  <span className="text-cyan-400 font-bold">{data.invoiceNumber}</span>
+                  <span className="text-slate-500">Settled Against Invoice:</span>
+                  <span className="text-cyan-600 font-bold">{data.invoiceNumber}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Method of Remittance:</span>
-                  <span className="text-white font-semibold">{data.paymentMethod}</span>
+                  <span className="text-slate-500">Method of Remittance:</span>
+                  <span className="text-slate-800 font-semibold">{data.paymentMethod}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Reference / Clearance ID:</span>
-                  <span className="text-slate-300">{data.referenceNumber}</span>
+                  <span className="text-slate-500">Reference / Clearance ID:</span>
+                  <span className="text-slate-700">{data.referenceNumber}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-400">Account Deposited:</span>
-                  <span className="text-slate-300">{data.depositedToAccount}</span>
+                  <span className="text-slate-500">Account Deposited:</span>
+                  <span className="text-slate-700">{data.depositedToAccount}</span>
                 </div>
-                <div className="border-t border-[#2d3044] pt-2 flex justify-between text-sm font-bold text-emerald-400">
+                <div className="border-t border-slate-200 pt-2 flex justify-between text-sm font-bold text-emerald-600">
                   <span>Net Amount Cleared:</span>
                   <span>+${data.amount?.toLocaleString()}</span>
                 </div>
               </div>
-              <div className="flex items-center space-x-2 text-[11px] text-emerald-400 bg-emerald-500/10 p-2.5 rounded-xl border border-emerald-500/20">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="flex items-center space-x-2 text-[11px] text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 <span>Funds received and validated under State Bar IOLTA / Operating accounting guidelines.</span>
               </div>
             </div>
           )}
 
           {/* Document Sign-off Footer */}
-          <div className="border-t border-[#2d3044] pt-4 flex justify-between items-end text-[10px] text-slate-500">
+          <div className="border-t border-slate-200 pt-4 flex justify-between items-end text-[10px] text-slate-500">
             <div>
-              <div>Issued by: {tenant.firmName}</div>
+              <div className="font-semibold text-slate-700">Issued by: {tenant.firmName}</div>
               <div>Generated electronically with verified signature token.</div>
             </div>
             <div className="text-right">
-              <div className="font-mono">VERIFIED BY PARTNER</div>
-              <div className="text-slate-400">{currentUser?.name || data.responsibleAttorney || data.recordedBy || 'Managing Partner'}</div>
+              <div className="font-mono font-bold text-slate-700">VERIFIED BY PARTNER</div>
+              <div className="text-slate-500">{currentUser?.name || data.responsibleAttorney || data.recordedBy || 'Managing Partner'}</div>
             </div>
           </div>
         </div>
@@ -1257,7 +1307,7 @@ export const DocumentPreviewModal: React.FC<{
         <div className="flex justify-end pt-1">
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-white font-semibold transition-all shadow-lg shadow-cyan-500/20"
+            className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold transition-all shadow-md shadow-cyan-600/20"
           >
             Close Preview
           </button>

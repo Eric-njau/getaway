@@ -1,9 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Folder, 
-  FileText, 
-  BookOpen, 
-  ShieldCheck, 
   CheckCircle2, 
   X,
 } from 'lucide-react';
@@ -38,11 +34,6 @@ export const SmartDocsSuite: React.FC<SmartDocsSuiteProps> = ({
       setActiveSubTab(initialSubTab);
     }
   }, [initialSubTab]);
-
-  const handleTabChange = (tab: SmartDocsSubTab) => {
-    setActiveSubTab(tab);
-    if (onSubTabChange) onSubTabChange(tab);
-  };
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -79,54 +70,6 @@ export const SmartDocsSuite: React.FC<SmartDocsSuiteProps> = ({
           </button>
         </div>
       )}
-
-      {/* Top SmartDocs Suite Navigation Tabs */}
-      <div className="bg-[#14151F] border border-[#262838] p-3 rounded-2xl shadow-xl flex flex-col md:flex-row items-center justify-between gap-3">
-        <div className="flex items-center space-x-1.5 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
-          <button
-            onClick={() => handleTabChange('files')}
-            className={`px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-2 transition-all whitespace-nowrap ${
-              activeSubTab === 'files'
-                ? 'bg-gradient-to-r from-cyan-500/20 to-blue-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-[#1C1D2B]'
-            }`}
-          >
-            <Folder className={`w-4 h-4 ${activeSubTab === 'files' ? 'text-cyan-400' : 'text-slate-500'}`} />
-            <span>File Manager</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-              activeSubTab === 'files' ? 'bg-cyan-500/30 text-cyan-200' : 'bg-[#181926] text-slate-500'
-            }`}>
-              {files.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => handleTabChange('templates')}
-            className={`px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center space-x-2 transition-all whitespace-nowrap ${
-              activeSubTab === 'templates'
-                ? 'bg-gradient-to-r from-amber-500/20 to-amber-600/20 text-amber-300 border border-amber-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-[#1C1D2B]'
-            }`}
-          >
-            <BookOpen className={`w-4 h-4 ${activeSubTab === 'templates' ? 'text-amber-400' : 'text-slate-500'}`} />
-            <span>Templates</span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded ${
-              activeSubTab === 'templates' ? 'bg-amber-500/30 text-amber-200' : 'bg-[#181926] text-slate-500'
-            }`}>
-              {templates.length}
-            </span>
-          </button>
-        </div>
-
-        {/* Right Quick Status Indicator */}
-        <div className="flex items-center space-x-2 text-[11px] font-mono text-slate-400 px-2">
-          <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-          <span className="hidden sm:inline">Tenant S3 Prefix:</span>
-          <span className="text-cyan-400 truncate max-w-[140px] font-bold">
-            {tenant.settings.s3VaultPrefix}
-          </span>
-        </div>
-      </div>
 
       {/* Render Active Sub-Module */}
       {activeSubTab === 'files' && (

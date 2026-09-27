@@ -1,14 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Users,
-  Mail,
-  UserPlus,
-  ShieldCheck,
-  Building2,
   CheckCircle2,
   X,
-  Layers,
-  Sparkles
 } from 'lucide-react';
 import {
   Tenant,
@@ -187,10 +180,6 @@ export const CRMSuite: React.FC<CRMSuiteProps> = ({
     showToast(`🎉 Converted "${lead.name}" to an Active Client in practice registry!`);
   };
 
-  // Badge Counts
-  const unreadInboxCount = mailboxMessages.filter((m) => m.folder === 'inbox' && !m.isRead).length;
-  const activeLeadsCount = leads.filter((l) => l.status !== 'Retained' && l.status !== 'Disqualified').length;
-
   return (
     <div className="space-y-6">
       {/* Toast Notification */}
@@ -203,105 +192,6 @@ export const CRMSuite: React.FC<CRMSuiteProps> = ({
           </button>
         </div>
       )}
-
-      {/* Top Banner & Title */}
-      <div className="p-6 rounded-3xl bg-[#14151F] border border-[#262838] relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-cyan-950/80 text-cyan-400 border border-cyan-800/80 text-[10px] font-mono font-bold tracking-wider">
-                CRM PRACTICE ENGINE
-              </span>
-              <span className="text-slate-400 text-xs">•</span>
-              <span className="text-slate-400 text-xs font-mono">{tenant.firmName}</span>
-            </div>
-            <h2 className="text-xl font-bold text-white mt-1 font-sans">
-              Legal CRM & Client Relationship Suite
-            </h2>
-            <p className="text-xs text-slate-400 mt-0.5 max-w-2xl">
-              Unified management for Client Directories, Encrypted Matter Mailboxes, and Lead Intake Pipelines.
-            </p>
-          </div>
-
-          <div className="flex items-center space-x-2 font-mono text-xs text-slate-400">
-            <div className="px-3 py-1.5 rounded-xl bg-[#1a1c29] border border-[#262838] flex items-center space-x-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <span>RLS TENANT SECURED</span>
-            </div>
-          </div>
-        </div>
-
-        {/* The 4 Sub-Tabs: Client, Leads, Mailbox, Campaigns */}
-        <div className="mt-4 pt-4 border-t border-[#262838] flex flex-wrap items-center gap-2">
-          {/* 1. Client */}
-          <button
-            onClick={() => handleTabChange('clients')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              activeSubTab === 'clients'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Client</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                activeSubTab === 'clients'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#202230] text-slate-400'
-              }`}
-            >
-              {clients.length}
-            </span>
-          </button>
-
-          {/* 2. Leads */}
-          <button
-            onClick={() => handleTabChange('leads')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              activeSubTab === 'leads'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>Leads</span>
-            <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                activeSubTab === 'leads'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-[#202230] text-slate-400'
-              }`}
-            >
-              {activeLeadsCount}
-            </span>
-          </button>
-
-          {/* 3. Mailbox */}
-          <button
-            onClick={() => handleTabChange('mailbox')}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-              activeSubTab === 'mailbox'
-                ? 'bg-cyan-500 text-white shadow-lg shadow-cyan-500/20'
-                : 'text-slate-300 hover:text-white hover:bg-[#202230]'
-            }`}
-          >
-            <Mail className="w-4 h-4" />
-            <span>Mailbox</span>
-            {unreadInboxCount > 0 && (
-              <span
-                className={`text-[10px] px-1.5 py-0.2 rounded-full font-mono font-bold ${
-                  activeSubTab === 'mailbox'
-                    ? 'bg-rose-500 text-white'
-                    : 'bg-rose-600/80 text-white'
-                }`}
-              >
-                {unreadInboxCount}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
 
       {/* Render Active CRM Sub-View */}
       {activeSubTab === 'clients' && (
