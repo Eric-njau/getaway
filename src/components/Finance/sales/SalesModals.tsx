@@ -29,7 +29,6 @@ import {
   FinanceSale,
   FinanceQuotation,
   FinanceEstimate,
-  FinanceCreditNote,
   FinancePaymentReceived,
 } from '../../../types';
 
@@ -712,149 +711,7 @@ export const NewEstimateModal: React.FC<{
 };
 
 // ==========================================
-// 3. NEW CREDIT NOTE MODAL
-// ==========================================
-export const NewCreditNoteModal: React.FC<{
-  isOpen: boolean;
-  onClose: () => void;
-  onSubmit: (cn: FinanceCreditNote) => void;
-  sales: FinanceSale[];
-  tenant: Tenant;
-  currentUser: AppUser;
-}> = ({ isOpen, onClose, onSubmit, sales, tenant, currentUser }) => {
-  const [invoiceId, setInvoiceId] = useState(sales[0]?.id || '');
-  const [creditAmount, setCreditAmount] = useState('5000');
-  const [reason, setReason] = useState<FinanceCreditNote['reason']>('Courtesy Discount');
-  const [notes, setNotes] = useState('Managing Partner courtesy fee adjustment.');
-
-  if (!isOpen) return null;
-
-  const targetSale = sales.find((s) => s.id === invoiceId) || sales[0];
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!targetSale) return;
-    const amt = parseFloat(creditAmount) || 0;
-
-    const newCN: FinanceCreditNote = {
-      id: `cn_${Date.now()}`,
-      tenantId: tenant.id,
-      creditNoteNumber: `CN-2026-${Math.floor(1000 + Math.random() * 9000)}`,
-      originalInvoiceNumber: targetSale.invoiceNumber,
-      clientName: targetSale.clientName,
-      matterTitle: targetSale.matterTitle,
-      practiceArea: targetSale.practiceArea,
-      issueDate: new Date().toISOString().split('T')[0],
-      creditAmount: amt,
-      reason,
-      status: 'Applied',
-      allocatedToInvoice: true,
-      approvedBy: currentUser.name,
-      notes,
-    };
-
-    onSubmit(newCN);
-    onClose();
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-white border border-slate-200 rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h3 className="text-base font-bold text-slate-900">Issue Credit Note / Fee Adjustment</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Apply courtesy discounts, write-downs, or fee corrections</p>
-          </div>
-          <button onClick={onClose} className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Select Target Invoice</label>
-            <select
-              value={invoiceId}
-              onChange={(e) => setInvoiceId(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
-            >
-              {sales.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.invoiceNumber} - {s.clientName} (Bal: ${s.balanceDue.toLocaleString()})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {targetSale && (
-            <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1">
-              <div className="text-slate-500 font-medium">Matter: <span className="text-slate-900 font-semibold">{targetSale.matterTitle}</span></div>
-              <div className="text-slate-500 font-medium">Current Outstanding Balance: <span className="text-amber-600 font-mono font-bold">${targetSale.balanceDue.toLocaleString()}</span></div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Adjustment Reason</label>
-              <select
-                value={reason}
-                onChange={(e) => setReason(e.target.value as any)}
-                className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
-              >
-                <option value="Courtesy Discount">Courtesy Discount</option>
-                <option value="Disputed Billing Adjustment">Disputed Billing Adjustment</option>
-                <option value="Court Fee Reduction">Court Fee Reduction</option>
-                <option value="Goodwill Write-Down">Goodwill Write-Down</option>
-                <option value="Billing Error Correction">Billing Error Correction</option>
-                <option value="Retainer Refund">Retainer Refund</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Credit Amount ($)</label>
-              <input
-                type="number"
-                value={creditAmount}
-                onChange={(e) => setCreditAmount(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-slate-50 text-rose-600 font-mono font-bold border border-slate-200 focus:bg-white focus:outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-500/20"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-slate-700 mb-1.5 font-semibold text-xs">Approval Memo & Notes</label>
-            <textarea
-              rows={2}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
-            />
-          </div>
-
-          <div className="flex justify-end space-x-2 pt-3 border-t border-slate-100">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-semibold transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold shadow-md shadow-rose-600/20 transition-colors"
-            >
-              Issue Credit Note
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-// ==========================================
-// 5. RECORD PAYMENT RECEIVED MODAL
+// 3. RECORD PAYMENT RECEIVED MODAL
 // ==========================================
 export const RecordPaymentModal: React.FC<{
   isOpen: boolean;
@@ -1049,12 +906,12 @@ export const RecordPaymentModal: React.FC<{
 };
 
 // ==========================================
-// 5. GENERIC DOCUMENT PREVIEW MODAL
+// 4. GENERIC DOCUMENT PREVIEW MODAL
 // ==========================================
 export const DocumentPreviewModal: React.FC<{
   isOpen: boolean;
   onClose: () => void;
-  documentType: 'quotation' | 'estimate' | 'invoice' | 'credit_note' | 'payment_received';
+  documentType: 'quotation' | 'estimate' | 'invoice' | 'payment_received';
   data: any;
   tenant: Tenant;
   currentUser?: AppUser;
@@ -1069,8 +926,6 @@ export const DocumentPreviewModal: React.FC<{
         return `PRELIMINARY BUDGET ESTIMATE: ${data.estimateNumber}`;
       case 'invoice':
         return `PROFESSIONAL FEE INVOICE: ${data.invoiceNumber}`;
-      case 'credit_note':
-        return `CREDIT NOTE MEMORANDUM: ${data.creditNoteNumber}`;
       case 'payment_received':
         return `OFFICIAL REMITTANCE RECEIPT: ${data.receiptNumber}`;
       default:
@@ -1090,6 +945,30 @@ export const DocumentPreviewModal: React.FC<{
             </span>
           </div>
           <div className="flex items-center space-x-2">
+            <button
+              onClick={() => {
+                const docNum =
+                  data.quotationNumber ||
+                  data.estimateNumber ||
+                  data.invoiceNumber ||
+                  data.receiptNumber ||
+                  'document';
+                const content = `========================================================================\n${getDocTitle()}\n========================================================================\nNumber: ${docNum}\nClient: ${data.clientName}\nMatter: ${data.matterTitle || 'N/A'}\nTotal: $${(data.totalAmount || data.amount || 0).toLocaleString()}\nStatus: ${data.status || 'Active'}\nDate: ${data.issueDate || data.paymentDate || new Date().toISOString().split('T')[0]}\n========================================================================`;
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${docNum}.txt`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+              }}
+              className="p-1.5 rounded-xl bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200 transition-all flex items-center space-x-1.5 text-xs font-semibold px-2.5"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Download</span>
+            </button>
             <button
               onClick={() => window.print()}
               className="p-1.5 rounded-xl bg-slate-100 text-slate-700 hover:text-slate-900 hover:bg-slate-200 transition-all flex items-center space-x-1.5 text-xs font-semibold px-2.5"
@@ -1116,7 +995,7 @@ export const DocumentPreviewModal: React.FC<{
             </div>
             <div className="text-right">
               <div className="font-mono text-cyan-600 font-bold text-sm">
-                {data.quotationNumber || data.estimateNumber || data.invoiceNumber || data.profileNumber || data.creditNoteNumber || data.receiptNumber}
+                {data.quotationNumber || data.estimateNumber || data.invoiceNumber || data.profileNumber || data.receiptNumber}
               </div>
               <div className="text-slate-500 mt-0.5">Date: {data.issueDate || data.createdDate || data.paymentDate || data.startDate}</div>
               {data.dueDate && <div className="text-amber-600 font-medium">Due: {data.dueDate}</div>}
@@ -1229,31 +1108,6 @@ export const DocumentPreviewModal: React.FC<{
               {data.notes && (
                 <div className="p-3 rounded-xl bg-white border border-slate-200">
                   <span className="text-slate-500 font-semibold uppercase text-[10px]">Billing Narrative:</span>
-                  <p className="text-slate-700 mt-1 italic">{data.notes}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {documentType === 'credit_note' && (
-            <div className="space-y-3">
-              <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2 font-mono">
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Original Invoice Applied:</span>
-                  <span className="text-cyan-600 font-bold">{data.originalInvoiceNumber}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-slate-500">Credit Reason:</span>
-                  <span className="text-amber-600 font-semibold">{data.reason}</span>
-                </div>
-                <div className="flex justify-between border-t border-slate-200 pt-2 text-sm">
-                  <span className="text-rose-600 font-bold">Credit Memo Total:</span>
-                  <span className="text-rose-600 font-bold font-mono">-${data.creditAmount?.toLocaleString()}</span>
-                </div>
-              </div>
-              {data.notes && (
-                <div className="p-3 rounded-xl bg-white border border-slate-200">
-                  <span className="text-slate-500 font-semibold uppercase text-[10px]">Approval Notes:</span>
                   <p className="text-slate-700 mt-1 italic">{data.notes}</p>
                 </div>
               )}

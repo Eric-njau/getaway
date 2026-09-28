@@ -164,7 +164,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             { id: 'quotations', label: t('nav.quotation', 'Quotation'), tab: 'finance-sales-quotations' },
             { id: 'estimates', label: t('nav.estimates', 'Estimates'), tab: 'finance-sales-estimates' },
             { id: 'invoices', label: t('nav.invoice', 'Invoice'), tab: 'finance-sales-invoices' },
-            { id: 'credit_notes', label: t('nav.credit_notes', 'Credit Note'), tab: 'finance-sales-credit_notes' },
             { id: 'payments_received', label: t('nav.payments_received', 'Payments Received'), tab: 'finance-sales-payments_received' },
             { id: 'tax_rates', label: t('nav.tax_rates', 'Tax Rates'), tab: 'finance-sales-tax_rates' },
           ],

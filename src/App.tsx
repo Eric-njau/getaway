@@ -302,8 +302,6 @@ export default function App() {
                   ? 'estimates'
                   : currentTab === 'finance-sales-invoices' || currentTab === 'finance-sales'
                   ? 'invoices'
-                  : currentTab === 'finance-sales-credit_notes'
-                  ? 'credit_notes'
                   : currentTab === 'finance-sales-payments_received'
                   ? 'payments_received'
                   : currentTab === 'finance-sales-tax_rates'

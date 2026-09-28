@@ -379,7 +379,6 @@ export type SalesSubTab =
   | 'quotations'
   | 'estimates'
   | 'invoices'
-  | 'credit_notes'
   | 'payments_received'
   | 'tax_rates';
 

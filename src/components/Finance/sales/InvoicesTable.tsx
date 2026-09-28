@@ -727,6 +727,44 @@ Thank you for your business.`;
           <FolderArchive className="w-3.5 h-3.5" />
           <span>Zip invoice</span>
         </button>
+
+        {/* Download Invoice Button */}
+        <button
+          onClick={() => {
+            if (selectedInvoiceIds.length > 0) {
+              const selectedSales = sales.filter((s) => selectedInvoiceIds.includes(s.id));
+              selectedSales.forEach((s) => handleDownloadInvoice(s));
+            } else if (filteredSales.length > 0) {
+              handleDownloadInvoice(filteredSales[0]);
+            } else {
+              showToast('No invoices available to download.');
+            }
+          }}
+          title="Download Current / Selected Invoice"
+          className="px-3.5 py-1.5 bg-[#00a65a] hover:bg-[#008d4c] text-white text-xs font-semibold rounded shadow-2xs flex items-center space-x-1.5 transition-colors"
+        >
+          <Download className="w-3.5 h-3.5" />
+          <span>Download invoice</span>
+        </button>
+
+        {/* Send Invoice Button */}
+        <button
+          onClick={() => {
+            if (selectedInvoiceIds.length > 0) {
+              const target = sales.find((s) => selectedInvoiceIds.includes(s.id)) || filteredSales[0];
+              if (target) handleOpenSendModal(target);
+            } else if (filteredSales.length > 0) {
+              handleOpenSendModal(filteredSales[0]);
+            } else {
+              showToast('No invoices available to send.');
+            }
+          }}
+          title="Send Invoice to Client via Email"
+          className="px-3.5 py-1.5 bg-[#3c8dbc] hover:bg-[#367fa9] text-white text-xs font-semibold rounded shadow-2xs flex items-center space-x-1.5 transition-colors"
+        >
+          <Send className="w-3.5 h-3.5" />
+          <span>Send invoice</span>
+        </button>
       </div>
 
       {/* Main Container with Tabs */}
@@ -1032,6 +1070,24 @@ Thank you for your business.`;
                                 <Copy className="w-3 h-3" />
                               </button>
 
+                              {/* Green Download Invoice Button */}
+                              <button
+                                onClick={() => handleDownloadInvoice(sale)}
+                                title="Download Invoice"
+                                className="p-1.5 bg-[#00a65a] hover:bg-[#008d4c] text-white rounded shadow-2xs transition-colors"
+                              >
+                                <Download className="w-3 h-3" />
+                              </button>
+
+                              {/* Sky Blue Send Invoice Button */}
+                              <button
+                                onClick={() => handleOpenSendModal(sale)}
+                                title="Send Invoice to Client"
+                                className="p-1.5 bg-[#3c8dbc] hover:bg-[#367fa9] text-white rounded shadow-2xs transition-colors"
+                              >
+                                <Send className="w-3 h-3" />
+                              </button>
+
                               {/* Blue Edit Button */}
                               <button
                                 onClick={() => setEditingSale(sale)}
@@ -1072,7 +1128,31 @@ Thank you for your business.`;
                                 </button>
 
                                 {activeActionMenuId === sale.id && (
-                                  <div className="absolute right-0 mt-1 w-36 bg-white border border-slate-200 rounded-md shadow-lg z-30 py-1 text-left text-xs">
+                                  <div className="absolute right-0 mt-1 w-44 bg-white border border-slate-200 rounded-md shadow-lg z-30 py-1 text-left text-xs">
+                                    <div className="px-3 py-1 font-semibold text-[10px] text-slate-400 uppercase tracking-wider">
+                                      Dispatch & Export
+                                    </div>
+                                    <button
+                                      onClick={() => {
+                                        handleOpenSendModal(sale);
+                                        setActiveActionMenuId(null);
+                                      }}
+                                      className="w-full text-left px-3 py-1.5 hover:bg-slate-100 flex items-center space-x-1.5 text-[#3c8dbc]"
+                                    >
+                                      <Send className="w-3 h-3" />
+                                      <span>Send via Email</span>
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        handleDownloadInvoice(sale);
+                                        setActiveActionMenuId(null);
+                                      }}
+                                      className="w-full text-left px-3 py-1.5 hover:bg-slate-100 flex items-center space-x-1.5 text-[#00a65a]"
+                                    >
+                                      <Download className="w-3 h-3" />
+                                      <span>Download Invoice</span>
+                                    </button>
+                                    <div className="border-t border-slate-100 my-1" />
                                     <div className="px-3 py-1 font-semibold text-[10px] text-slate-400 uppercase tracking-wider">
                                       Set Status
                                     </div>
@@ -1545,6 +1625,147 @@ Thank you for your business.`;
               >
                 Save Changes
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Send Invoice Modal */}
+      {sendModalInvoice && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden animate-scale-in text-xs">
+            {/* Header */}
+            <div className="p-4 bg-gradient-to-r from-[#3c8dbc] to-[#286090] text-white flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <div className="p-2 bg-white/10 rounded-lg">
+                  <Mail className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm">Send Invoice via Email</h3>
+                  <p className="text-[11px] text-blue-100">
+                    {sendModalInvoice.invoiceNumber} — {sendModalInvoice.clientName}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSendModalInvoice(null)}
+                className="p-1 rounded-lg text-blue-100 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+              {/* Quick Invoice Summary Strip */}
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl grid grid-cols-3 gap-2 text-center">
+                <div>
+                  <span className="block text-[10px] text-slate-400 font-semibold uppercase">Total Amount</span>
+                  <span className="font-mono font-bold text-slate-800">
+                    {currencyMode} {sendModalInvoice.totalAmount.toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-slate-400 font-semibold uppercase">Balance Due</span>
+                  <span className="font-mono font-bold text-rose-600">
+                    {currencyMode} {sendModalInvoice.balanceDue.toLocaleString()}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[10px] text-slate-400 font-semibold uppercase">Due Date</span>
+                  <span className="font-medium text-slate-700">{sendModalInvoice.dueDate}</span>
+                </div>
+              </div>
+
+              {/* Recipient Email */}
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1 text-xs">Recipient Email</label>
+                <div className="relative">
+                  <input
+                    type="email"
+                    value={sendRecipientEmail}
+                    onChange={(e) => setSendRecipientEmail(e.target.value)}
+                    placeholder="client.billing@example.com"
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#3c8dbc] focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+              </div>
+
+              {/* Subject */}
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1 text-xs">Subject Line</label>
+                <input
+                  type="text"
+                  value={sendSubject}
+                  onChange={(e) => setSendSubject(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:border-[#3c8dbc] focus:ring-2 focus:ring-blue-100"
+                />
+              </div>
+
+              {/* Message */}
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1 text-xs">Email Message Body</label>
+                <textarea
+                  rows={5}
+                  value={sendMessage}
+                  onChange={(e) => setSendMessage(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-slate-800 font-sans focus:outline-none focus:border-[#3c8dbc] focus:ring-2 focus:ring-blue-100 leading-relaxed text-xs"
+                />
+              </div>
+
+              {/* Attachment Preview Card */}
+              <div className="p-3 bg-blue-50/60 border border-blue-200/70 rounded-xl flex items-center justify-between">
+                <div className="flex items-center space-x-2.5">
+                  <div className="p-2 bg-white rounded-lg border border-blue-200 shadow-2xs">
+                    <FileText className="w-4 h-4 text-[#3c8dbc]" />
+                  </div>
+                  <div>
+                    <span className="font-semibold text-slate-800 text-xs block">
+                      {sendModalInvoice.invoiceNumber}.pdf
+                    </span>
+                    <span className="text-[10px] text-slate-500">Official Formal Legal Tax Invoice • 142 KB</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadInvoice(sendModalInvoice)}
+                  className="px-2.5 py-1 bg-white hover:bg-slate-50 border border-slate-200 rounded-md text-slate-700 text-[11px] font-medium flex items-center space-x-1 shadow-2xs transition-colors"
+                >
+                  <Download className="w-3 h-3 text-emerald-600" />
+                  <span>Download</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Footer Actions */}
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => handleDownloadInvoice(sendModalInvoice)}
+                className="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold flex items-center space-x-1.5 transition-colors shadow-2xs"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Download Invoice</span>
+              </button>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setSendModalInvoice(null)}
+                  className="px-3.5 py-2 bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isSending}
+                  onClick={handleDispatchEmail}
+                  className="px-4 py-2 bg-[#3c8dbc] hover:bg-[#367fa9] text-white rounded-lg text-xs font-semibold flex items-center space-x-1.5 shadow-md shadow-blue-500/20 transition-all disabled:opacity-50"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isSending ? 'Sending...' : 'Send Invoice'}</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

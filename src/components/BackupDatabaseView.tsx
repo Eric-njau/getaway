@@ -331,7 +331,6 @@ COMMIT;
     { id: 'email_integration', label: 'Email Integration', icon: Send },
     { id: 'payment_settings', label: 'Payment Settings', icon: DollarSign },
     { id: 'invoice_settings', label: 'Invoice Settings', icon: FileSpreadsheet },
-    { id: 'credit_note_settings', label: 'Credit Note Settings', icon: FileText },
     { id: 'estimate_settings', label: 'Estimate Settings', icon: FileCheck },
     { id: 'proposal_settings', label: 'Proposal Settings', icon: FileCode },
     { id: 'purchase_settings', label: 'Purchase Settings', icon: ShoppingCart },

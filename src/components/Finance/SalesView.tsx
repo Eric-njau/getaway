@@ -35,7 +35,6 @@ import {
   SalesSubTab,
   FinanceQuotation,
   FinanceEstimate,
-  FinanceCreditNote,
   FinancePaymentReceived,
   FinanceTaxRate,
 } from '../../types';
@@ -43,20 +42,17 @@ import {
   MOCK_FINANCE_SALES,
   MOCK_FINANCE_QUOTATIONS,
   MOCK_FINANCE_ESTIMATES,
-  MOCK_FINANCE_CREDIT_NOTES,
   MOCK_FINANCE_PAYMENTS_RECEIVED,
   MOCK_FINANCE_TAX_RATES,
 } from '../../data/mockFinanceData';
 import { QuotationsTable } from './sales/QuotationsTable';
 import { EstimatesTable } from './sales/EstimatesTable';
 import { InvoicesTable } from './sales/InvoicesTable';
-import { CreditNotesTable } from './sales/CreditNotesTable';
 import { PaymentsReceivedTable } from './sales/PaymentsReceivedTable';
 import { TaxRatesTable } from './sales/TaxRatesTable';
 import {
   NewQuotationModal,
   NewEstimateModal,
-  NewCreditNoteModal,
   RecordPaymentModal,
   DocumentPreviewModal,
 } from './sales/SalesModals';
@@ -72,8 +68,6 @@ interface SalesViewProps {
   onAddQuotation?: (quote: FinanceQuotation) => void;
   estimates?: FinanceEstimate[];
   onAddEstimate?: (est: FinanceEstimate) => void;
-  creditNotes?: FinanceCreditNote[];
-  onAddCreditNote?: (cn: FinanceCreditNote) => void;
   paymentsReceived?: FinancePaymentReceived[];
   onAddPaymentReceived?: (pay: FinancePaymentReceived) => void;
   initialActiveTab?: SalesSubTab;
@@ -91,14 +85,12 @@ export const SalesView: React.FC<SalesViewProps> = ({
   onAddQuotation,
   estimates: initialEstimates,
   onAddEstimate,
-  creditNotes: initialCreditNotes,
-  onAddCreditNote,
   paymentsReceived: initialPayments,
   onAddPaymentReceived,
   initialActiveTab = 'invoices',
   onTabChange,
 }) => {
-  // Active Sales Category Sub-Tab: quotation, estimates, invoice, credit note, payment received, tax rates
+  // Active Sales Category Sub-Tab: quotation, estimates, invoice, payment received, tax rates
   const [activeTab, setActiveTab] = useState<SalesSubTab>(initialActiveTab);
 
   useEffect(() => {
@@ -133,9 +125,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [estimatesList, setEstimatesList] = useState<FinanceEstimate[]>(
     initialEstimates || MOCK_FINANCE_ESTIMATES
   );
-  const [creditNotesList, setCreditNotesList] = useState<FinanceCreditNote[]>(
-    initialCreditNotes || MOCK_FINANCE_CREDIT_NOTES
-  );
   const [paymentsList, setPaymentsList] = useState<FinancePaymentReceived[]>(
     initialPayments || MOCK_FINANCE_PAYMENTS_RECEIVED
   );
@@ -150,14 +139,13 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [showNewQuotationModal, setShowNewQuotationModal] = useState(false);
   const [showNewEstimateModal, setShowNewEstimateModal] = useState(false);
   const [showNewInvoiceModal, setShowNewInvoiceModal] = useState(false);
-  const [showNewCreditNoteModal, setShowNewCreditNoteModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentSelectedSale, setPaymentSelectedSale] = useState<FinanceSale | null>(null);
 
   // Document Preview Modal
   const [previewDoc, setPreviewDoc] = useState<{
     isOpen: boolean;
-    type: 'quotation' | 'estimate' | 'invoice' | 'credit_note' | 'payment_received';
+    type: 'quotation' | 'estimate' | 'invoice' | 'payment_received';
     data: any;
   }>({
     isOpen: false,
@@ -255,33 +243,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
     setActiveTab('invoices');
   };
 
-  // Add Credit Note
-  const handleCreateCreditNote = (newCN: FinanceCreditNote) => {
-    setCreditNotesList((prev) => [newCN, ...prev]);
-    if (onAddCreditNote) onAddCreditNote(newCN);
-
-    // If allocated to invoice, reduce invoice balanceDue
-    if (newCN.allocatedToInvoice) {
-      const targetSale = sales.find((s) => s.invoiceNumber === newCN.originalInvoiceNumber);
-      if (targetSale) {
-        const newBalance = Math.max(0, targetSale.balanceDue - newCN.creditAmount);
-        onRecordPayment(targetSale.id, newCN.creditAmount);
-      }
-    }
-  };
-
-  // Apply Draft Credit Note
-  const handleApplyCreditNote = (cn: FinanceCreditNote) => {
-    setCreditNotesList((prev) =>
-      prev.map((c) => (c.id === cn.id ? { ...c, status: 'Applied', allocatedToInvoice: true } : c))
-    );
-
-    const targetSale = sales.find((s) => s.invoiceNumber === cn.originalInvoiceNumber);
-    if (targetSale) {
-      onRecordPayment(targetSale.id, cn.creditAmount);
-    }
-  };
-
   // Record Payment Received
   const handleCreatePaymentReceived = (payment: FinancePaymentReceived) => {
     setPaymentsList((prev) => [payment, ...prev]);
@@ -343,8 +304,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const totalEstimatedBudget = estimatesList.reduce((acc, e) => acc + e.totalAmount, 0);
   const approvedEstimatesCount = estimatesList.filter((e) => e.status === 'Approved' || e.status === 'Invoiced').length;
 
-  const totalCreditsIssued = creditNotesList.reduce((acc, c) => acc + c.creditAmount, 0);
-
   const totalPaymentsRecorded = paymentsList.reduce((acc, p) => acc + p.amount, 0);
 
   // ----------------------------------------------------
@@ -383,17 +342,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
       (statusFilter === 'OVERDUE' && sale.status === 'Overdue');
     const matchesPractice = practiceFilter === 'ALL' || sale.practiceArea === practiceFilter;
     return matchesSearch && matchesStatus && matchesPractice;
-  });
-
-  const filteredCreditNotes = creditNotesList.filter((cn) => {
-    const matchesSearch =
-      cn.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cn.creditNoteNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cn.originalInvoiceNumber.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      cn.matterTitle.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesPractice = practiceFilter === 'ALL' || cn.practiceArea === practiceFilter;
-    const matchesStatus = statusFilter === 'ALL' || cn.status.toUpperCase() === statusFilter;
-    return matchesSearch && matchesPractice && matchesStatus;
   });
 
   const filteredPayments = paymentsList.filter((pay) => {
@@ -454,18 +402,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
         s.paidAmount,
         s.balanceDue,
         s.status,
-      ]);
-    } else if (activeTab === 'credit_notes') {
-      filenamePrefix = 'credit_notes_register';
-      headers = ['Credit Note #', 'Original Invoice', 'Client', 'Date', 'Reason', 'Credit Amount', 'Status'];
-      rows = filteredCreditNotes.map((c) => [
-        c.creditNoteNumber,
-        c.originalInvoiceNumber,
-        `"${c.clientName}"`,
-        c.issueDate,
-        c.reason,
-        c.creditAmount,
-        c.status,
       ]);
     } else if (activeTab === 'payments_received') {
       filenamePrefix = 'payments_received_receipts';
@@ -546,14 +482,6 @@ export const SalesView: React.FC<SalesViewProps> = ({
               prev.map((s) => (s.id === saleId ? { ...s, status: newStatus } : s))
             )
           }
-        />
-      )}
-
-      {activeTab === 'credit_notes' && (
-        <CreditNotesTable
-          creditNotes={filteredCreditNotes}
-          onViewCreditNote={(cn) => setPreviewDoc({ isOpen: true, type: 'credit_note', data: cn })}
-          onApplyCreditNote={handleApplyCreditNote}
         />
       )}
 
@@ -720,17 +648,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
         </div>
       )}
 
-      {/* 4. New Credit Note Modal */}
-      <NewCreditNoteModal
-        isOpen={showNewCreditNoteModal}
-        onClose={() => setShowNewCreditNoteModal(false)}
-        onSubmit={handleCreateCreditNote}
-        sales={sales}
-        tenant={tenant}
-        currentUser={currentUser}
-      />
-
-      {/* 6. Record Payment Modal */}
+      {/* 4. Record Payment Modal */}
       <RecordPaymentModal
         isOpen={showPaymentModal}
         onClose={() => {
