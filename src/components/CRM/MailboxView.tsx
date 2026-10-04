@@ -1002,7 +1002,7 @@ export const MailboxView: React.FC<MailboxViewProps> = ({
                           trustops@stanbic.com
                         </td>
                         <td className="px-4 py-2 text-slate-600 dark:text-slate-400">
-                          IOLTA Client Funds Audit Attestation Form Q3
+                          Client Trust Funds Audit Attestation Form Q3
                         </td>
                         <td className="px-4 py-2 text-slate-400 font-mono">2026-09-15 09:10</td>
                         <td className="px-4 py-2">

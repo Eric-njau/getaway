@@ -185,7 +185,7 @@ ${matters
   )
   .join('\n')}
 
--- Trust Transactions (IOLTA Ledger)
+-- Trust Transactions (Client Trust Ledger)
 CREATE TABLE IF NOT EXISTS trust_transactions (
   id VARCHAR(64) PRIMARY KEY,
   matter_id VARCHAR(64),

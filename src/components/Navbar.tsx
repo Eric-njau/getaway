@@ -46,7 +46,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   const navItems = [
     { id: 'dashboard', label: 'Overview', icon: Scale },
     { id: 'billing', label: 'Time & LEDES', icon: Clock },
-    { id: 'trust', label: 'IOLTA Trust', icon: Landmark },
+    { id: 'trust', label: 'Client Trust', icon: Landmark },
     { id: 'documents', label: 'Doc Assembly', icon: FileText },
     { id: 'settings', label: 'Whitelabel', icon: Sliders },
     { id: 'code', label: 'Architecture & SQL', icon: Code2 },

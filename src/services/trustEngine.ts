@@ -1,6 +1,6 @@
 import { TrustTransaction, Matter } from '../types';
 
-export interface IOLTAReconciliationReport {
+export interface TrustReconciliationReport {
   bankStatementBalance: number;
   totalTrustLedgerBalance: number;
   totalClientSubledgerSum: number;
@@ -20,9 +20,9 @@ export interface IOLTAReconciliationReport {
   };
 }
 
-export class IOLTAEngine {
+export class TrustEngine {
   /**
-   * Validates if a proposed disbursement violates IOLTA zero-commingling or overdraw rules.
+   * Validates if a proposed disbursement violates client trust zero-commingling or overdraw rules.
    * Rule 1: A client escrow account can NEVER be overdrawn (no dipping into other clients' funds).
    * Rule 2: Firm funds cannot be deposited into trust (no commingling).
    * Rule 3: Earned fees must be promptly transferred out of trust into operating.
@@ -39,7 +39,7 @@ export class IOLTAEngine {
     if (matter.trustBalance < amount) {
       return {
         valid: false,
-        error: `IOLTA OVERDRAW BREACH PREVENTED: Matter #${matter.matterNumber} has an available client escrow balance of $${matter.trustBalance.toLocaleString()}, which is insufficient for a disbursement of $${amount.toLocaleString()}. Commingling or borrowing against other clients' trust balances is strictly prohibited under Bar Rule 1.15.`,
+        error: `CLIENT TRUST OVERDRAW BREACH PREVENTED: Matter #${matter.matterNumber} has an available client escrow balance of $${matter.trustBalance.toLocaleString()}, which is insufficient for a disbursement of $${amount.toLocaleString()}. Commingling or borrowing against other clients' trust balances is strictly prohibited under Bar Rule 1.15.`,
       };
     }
 
@@ -71,7 +71,7 @@ export class IOLTAEngine {
     switch (type) {
       case 'TRUST_DEPOSIT':
         // Client deposits unearned funds into escrow
-        debitAccount = 'IOLTA_TRUST_BANK';
+        debitAccount = 'CLIENT_TRUST_BANK';
         creditAccount = 'CLIENT_TRUST_LIABILITY';
         newTrust += amount;
         break;
@@ -79,21 +79,21 @@ export class IOLTAEngine {
       case 'EARNED_FEE_DISBURSEMENT':
         // Transfer from client trust into firm operating cash
         debitAccount = 'OPERATING_CASH_BANK';
-        creditAccount = 'IOLTA_TRUST_BANK';
+        creditAccount = 'CLIENT_TRUST_BANK';
         newTrust -= amount;
         newOp += amount;
         break;
 
       case 'THIRD_PARTY_EXPENSE':
         // Direct payout to expert, court, or vendor from client trust
-        debitAccount = 'IOLTA_TRUST_BANK';
+        debitAccount = 'CLIENT_TRUST_BANK';
         creditAccount = 'CLIENT_TRUST_LIABILITY';
         newTrust -= amount;
         break;
 
       case 'CLIENT_REFUND':
         // Unused retainer returned to client at conclusion of matter
-        debitAccount = 'IOLTA_TRUST_BANK';
+        debitAccount = 'CLIENT_TRUST_BANK';
         creditAccount = 'CLIENT_TRUST_LIABILITY';
         newTrust -= amount;
         break;
@@ -124,9 +124,9 @@ export class IOLTAEngine {
   }
 
   /**
-   * Generates a Three-Way Reconciliation Report for State Bar IOLTA compliance.
+   * Generates a Three-Way Reconciliation Report for State Bar Client Trust compliance.
    */
-  public static generateReconciliation(matters: Matter[], transactions: TrustTransaction[]): IOLTAReconciliationReport {
+  public static generateReconciliation(matters: Matter[], transactions: TrustTransaction[]): TrustReconciliationReport {
     const subledgerSum = matters.reduce((acc, m) => acc + m.trustBalance, 0);
 
     // Calculated from transaction flow

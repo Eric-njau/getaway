@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { 
   CheckCircle2, 
   X,
 } from 'lucide-react';
 import { SmartDocFile, DocumentTemplate, SmartDocsSubTab, Tenant, Matter, User } from '../../types';
 import { MOCK_SMART_DOC_FILES, SMART_DOC_TEMPLATES } from '../../data/mockSmartDocsData';
-import { FileManagerView } from './FileManagerView';
-import { TemplateVaultView } from './TemplateVaultView';
+import { LoadingOrbFallback } from '../LoadingOrbFallback';
+
+const FileManagerView = lazy(() => import('./FileManagerView').then((m) => ({ default: m.FileManagerView })));
+const TemplateVaultView = lazy(() => import('./TemplateVaultView').then((m) => ({ default: m.TemplateVaultView })));
 
 interface SmartDocsSuiteProps {
   tenant: Tenant;
@@ -72,25 +74,40 @@ export const SmartDocsSuite: React.FC<SmartDocsSuiteProps> = ({
       )}
 
       {/* Render Active Sub-Module */}
-      {activeSubTab === 'files' && (
-        <FileManagerView
-          tenant={tenant}
-          currentUser={currentUser}
-          matters={matters}
-          files={files}
-          onUploadFile={handleSaveToFileManager}
-          onDeleteFile={handleDeleteFile}
-        />
-      )}
+      <Suspense
+        fallback={
+          <LoadingOrbFallback
+            message={
+              activeSubTab === 'files'
+                ? 'Loading Cloud File Manager & Vault...'
+                : 'Loading Legal Templates Vault...'
+            }
+            submessage="Asynchronously parsing documents and templates"
+            state={activeSubTab === 'files' ? 'searching' : 'composing'}
+            size={64}
+          />
+        }
+      >
+        {activeSubTab === 'files' && (
+          <FileManagerView
+            tenant={tenant}
+            currentUser={currentUser}
+            matters={matters}
+            files={files}
+            onUploadFile={handleSaveToFileManager}
+            onDeleteFile={handleDeleteFile}
+          />
+        )}
 
-      {activeSubTab === 'templates' && (
-        <TemplateVaultView
-          tenant={tenant}
-          currentUser={currentUser}
-          templates={templates}
-          onAddTemplate={handleAddTemplate}
-        />
-      )}
+        {activeSubTab === 'templates' && (
+          <TemplateVaultView
+            tenant={tenant}
+            currentUser={currentUser}
+            templates={templates}
+            onAddTemplate={handleAddTemplate}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

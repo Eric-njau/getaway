@@ -330,7 +330,7 @@ export const ScalingEngineView: React.FC<ScalingEngineViewProps> = ({
                   className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800"
                 >
                   <option value="SELECT_MATTERS">SELECT Matters (Active Dockets)</option>
-                  <option value="SELECT_TRUST_LEDGER">SELECT IOLTA Trust Ledger (ABA 1.15)</option>
+                  <option value="SELECT_TRUST_LEDGER">SELECT Client Trust Ledger (ABA 1.15)</option>
                   <option value="INSERT_MATTER">INSERT Matter (Constraint Validation)</option>
                 </select>
 

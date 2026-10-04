@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { MOCK_TENANTS, MOCK_USERS } from './data/mockTenants';
 import { MOCK_MATTERS } from './data/mockMatters';
 import { MOCK_TRUST_TRANSACTIONS } from './data/mockLedgers';
@@ -6,21 +6,50 @@ import { MOCK_TIME_ENTRIES } from './data/mockTimeEntries';
 import { Tenant, User, Matter, TrustTransaction, TimeEntry } from './types';
 import { Sidebar } from './components/Sidebar';
 import { TopHeader } from './components/TopHeader';
-import { TenantAuthView } from './components/TenantAuthView';
-import { DashboardOverview } from './components/DashboardOverview';
-import { MatterManagement } from './components/MatterManagement';
-import { CaseManagementSuite, CaseManagementTab } from './components/CaseManagementSuite';
-import { TimeAndBilling } from './components/TimeAndBilling';
-import { IOLTATrustAccounting } from './components/IOLTATrustAccounting';
-import { FinanceSuite } from './components/Finance/FinanceSuite';
-import { DocumentAssembly } from './components/DocumentAssembly';
-import { CRMSuite } from './components/CRMSuite';
-import { BackupDatabaseView } from './components/BackupDatabaseView';
-import { CodeAndSchemaViewer } from './components/CodeAndSchemaViewer';
-import { ScalingEngineView } from './components/ScalingEngineView';
-import { ZeroTouchOnboardingModal } from './components/ZeroTouchOnboardingModal';
-import { NewMatterModal } from './components/NewMatterModal';
-import { IOLTAEngine } from './services/ioltaEngine';
+import { TrustEngine } from './services/trustEngine';
+import { LoadingOrbFallback } from './components/LoadingOrbFallback';
+import type { CaseManagementTab } from './components/CaseManagementSuite';
+
+// Lazy Loaded Top-Level Feature Modules with Code Splitting
+const TenantAuthView = lazy(() =>
+  import('./components/TenantAuthView').then((m) => ({ default: m.TenantAuthView }))
+);
+const DashboardOverview = lazy(() =>
+  import('./components/DashboardOverview').then((m) => ({ default: m.DashboardOverview }))
+);
+const MatterManagement = lazy(() =>
+  import('./components/MatterManagement').then((m) => ({ default: m.MatterManagement }))
+);
+const CaseManagementSuite = lazy(() =>
+  import('./components/CaseManagementSuite').then((m) => ({ default: m.CaseManagementSuite }))
+);
+const TimeAndBilling = lazy(() =>
+  import('./components/TimeAndBilling').then((m) => ({ default: m.TimeAndBilling }))
+);
+const FinanceSuite = lazy(() =>
+  import('./components/Finance/FinanceSuite').then((m) => ({ default: m.FinanceSuite }))
+);
+const DocumentAssembly = lazy(() =>
+  import('./components/DocumentAssembly').then((m) => ({ default: m.DocumentAssembly }))
+);
+const CRMSuite = lazy(() =>
+  import('./components/CRMSuite').then((m) => ({ default: m.CRMSuite }))
+);
+const BackupDatabaseView = lazy(() =>
+  import('./components/BackupDatabaseView').then((m) => ({ default: m.BackupDatabaseView }))
+);
+const CodeAndSchemaViewer = lazy(() =>
+  import('./components/CodeAndSchemaViewer').then((m) => ({ default: m.CodeAndSchemaViewer }))
+);
+const ScalingEngineView = lazy(() =>
+  import('./components/ScalingEngineView').then((m) => ({ default: m.ScalingEngineView }))
+);
+const ZeroTouchOnboardingModal = lazy(() =>
+  import('./components/ZeroTouchOnboardingModal').then((m) => ({ default: m.ZeroTouchOnboardingModal }))
+);
+const NewMatterModal = lazy(() =>
+  import('./components/NewMatterModal').then((m) => ({ default: m.NewMatterModal }))
+);
 
 export default function App() {
   // Master State (Initial: Geo-Masters Surveyors)
@@ -53,6 +82,14 @@ export default function App() {
   const [showNewMatterModal, setShowNewMatterModal] = useState<boolean>(false);
   const [showOnboardingModal, setShowOnboardingModal] = useState<boolean>(false);
 
+  // Finance Docket Authorization State (ABA Rule 1.15 & Security Lock)
+  const [isFinanceUnlocked, setIsFinanceUnlocked] = useState<boolean>(false);
+  const [authorizedFinancePersonnel, setAuthorizedFinancePersonnel] = useState<{
+    email: string;
+    name: string;
+    role: string;
+  } | null>(null);
+
   // Apply dynamic CSS variables whenever tenant changes
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -78,6 +115,9 @@ export default function App() {
     }
     const tenantFirstMatter = allMatters.find((m) => m.tenantId === tenant.id) || null;
     setSelectedMatter(tenantFirstMatter);
+    // Securely lock the finance docket on tenant switch
+    setIsFinanceUnlocked(false);
+    setAuthorizedFinancePersonnel(null);
   };
 
   // Add Time Entry Handler
@@ -100,7 +140,7 @@ export default function App() {
     description: string,
     refNumber: string
   ) => {
-    const result = IOLTAEngine.processTransaction(
+    const result = TrustEngine.processTransaction(
       matter,
       amount,
       type,
@@ -157,7 +197,7 @@ export default function App() {
         date: new Date().toISOString(),
         amount: newMatter.trustBalance,
         type: 'TRUST_DEPOSIT',
-        debitAccount: 'IOLTA_TRUST_BANK',
+        debitAccount: 'CLIENT_TRUST_BANK',
         creditAccount: 'CLIENT_TRUST_LIABILITY',
         description: 'Initial Retainer Deposit per Engagement Agreement',
         referenceNumber: `WIRE-INIT-${Math.floor(100000 + Math.random() * 900000)}`,
@@ -191,18 +231,20 @@ export default function App() {
   // If user requests authentication screen (Screenshot 387)
   if (isAuthView) {
     return (
-      <TenantAuthView
-        tenant={currentTenant}
-        onLoginSuccess={(user) => {
-          setCurrentUser(user);
-          setIsAuthView(false);
-        }}
-        onSelectOtherTenant={(slug) => {
-          const t = tenants.find((item) => item.slug === slug);
-          if (t) handleSelectTenant(t);
-        }}
-        availableTenants={tenants}
-      />
+      <Suspense fallback={<LoadingOrbFallback message="Authenticating Law Firm Workspace..." state="breathing" fullScreen />}>
+        <TenantAuthView
+          tenant={currentTenant}
+          onLoginSuccess={(user) => {
+            setCurrentUser(user);
+            setIsAuthView(false);
+          }}
+          onSelectOtherTenant={(slug) => {
+            const t = tenants.find((item) => item.slug === slug);
+            if (t) handleSelectTenant(t);
+          }}
+          availableTenants={tenants}
+        />
+      </Suspense>
     );
   }
 
@@ -221,6 +263,7 @@ export default function App() {
         onOpenOnboardingModal={() => setShowOnboardingModal(true)}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+        isFinanceUnlocked={isFinanceUnlocked}
       />
 
       {/* Main Content Pane (Screenshot 389) */}
@@ -237,168 +280,220 @@ export default function App() {
           onOpenSearch={() => setCurrentTab('cases')}
         />
 
-        {/* Scrollable Work Area */}
+        {/* Scrollable Work Area with Lazy-Loaded Suspense */}
         <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto ${currentTab === 'calendar' ? 'bg-white' : ''}`}>
-          {currentTab === 'dashboard' && (
-            <DashboardOverview
-              tenant={currentTenant}
-              currentUser={currentUser}
-              matters={currentTenantMatters}
-              transactions={currentTenantTransactions}
-              timeEntries={currentTenantTimeEntries}
-              onNavigate={setCurrentTab}
-              onOpenNewMatter={() => setShowNewMatterModal(true)}
-              onOpenNewTimer={() => setCurrentTab('billing')}
-              onOpenNewTrustTx={() => setCurrentTab('trust')}
-              onOpenOnboardingModal={() => setShowOnboardingModal(true)}
-            />
-          )}
+          <Suspense
+            fallback={
+              <LoadingOrbFallback
+                message={
+                  currentTab === 'dashboard'
+                    ? 'Loading Executive Dashboard...'
+                    : currentTab === 'scaling'
+                    ? 'Connecting to Scaling Fleet...'
+                    : currentTab.startsWith('finance') || currentTab === 'trust' || currentTab === 'billing'
+                    ? 'Streaming Financial Hub & Ledgers...'
+                    : currentTab.startsWith('documents')
+                    ? 'Mounting SmartDocs & Cloud Vault...'
+                    : currentTab.startsWith('crm') || currentTab === 'clients'
+                    ? 'Loading CRM & Client Directory...'
+                    : currentTab.startsWith('settings')
+                    ? 'Opening System Backup Utilities...'
+                    : currentTab === 'code'
+                    ? 'Compiling SQL & Architecture Artifacts...'
+                    : 'Loading Case Management Workspace...'
+                }
+                submessage="Fast module hydration with dynamic code splitting"
+                state={
+                  currentTab === 'scaling'
+                    ? 'connecting'
+                    : currentTab.startsWith('finance')
+                    ? 'working'
+                    : currentTab.startsWith('documents')
+                    ? 'composing'
+                    : currentTab.startsWith('crm')
+                    ? 'weaving'
+                    : currentTab.startsWith('settings')
+                    ? 'shaping'
+                    : currentTab === 'code'
+                    ? 'searching'
+                    : 'solving'
+                }
+                size={64}
+              />
+            }
+          >
+            {currentTab === 'dashboard' && (
+              <DashboardOverview
+                tenant={currentTenant}
+                currentUser={currentUser}
+                matters={currentTenantMatters}
+                transactions={currentTenantTransactions}
+                timeEntries={currentTenantTimeEntries}
+                onNavigate={setCurrentTab}
+                onOpenNewMatter={() => setShowNewMatterModal(true)}
+                onOpenNewTimer={() => setCurrentTab('billing')}
+                onOpenNewTrustTx={() => setCurrentTab('trust')}
+                onOpenOnboardingModal={() => setShowOnboardingModal(true)}
+              />
+            )}
 
-          {currentTab === 'scaling' && (
-            <ScalingEngineView
-              currentTenant={currentTenant}
-              tenants={tenants}
-              onSelectTenant={handleSelectTenant}
-              onOpenOnboardingModal={() => setShowOnboardingModal(true)}
-            />
-          )}
+            {currentTab === 'scaling' && (
+              <ScalingEngineView
+                currentTenant={currentTenant}
+                tenants={tenants}
+                onSelectTenant={handleSelectTenant}
+                onOpenOnboardingModal={() => setShowOnboardingModal(true)}
+              />
+            )}
 
-          {['cases', 'tasks', 'calendar', 'milestones'].includes(currentTab) && (
-            <CaseManagementSuite
-              tenant={currentTenant}
-              currentUser={currentUser}
-              matters={currentTenantMatters}
-              selectedMatter={selectedMatter}
-              onSelectMatter={setSelectedMatter}
-              onOpenNewMatterModal={() => setShowNewMatterModal(true)}
-              onClearConflict={handleClearConflict}
-              activeSubTab={
-                currentTab === 'milestones'
-                  ? 'calendar'
-                  : (currentTab as CaseManagementTab)
-              }
-              onSubTabChange={(newSubTab) => setCurrentTab(newSubTab)}
-            />
-          )}
+            {['cases', 'tasks', 'calendar', 'milestones'].includes(currentTab) && (
+              <CaseManagementSuite
+                tenant={currentTenant}
+                currentUser={currentUser}
+                matters={currentTenantMatters}
+                selectedMatter={selectedMatter}
+                onSelectMatter={setSelectedMatter}
+                onOpenNewMatterModal={() => setShowNewMatterModal(true)}
+                onClearConflict={handleClearConflict}
+                activeSubTab={
+                  currentTab === 'milestones'
+                    ? 'calendar'
+                    : (currentTab as CaseManagementTab)
+                }
+                onSubTabChange={(newSubTab) => setCurrentTab(newSubTab)}
+              />
+            )}
 
-          {(currentTab.startsWith('finance') || currentTab === 'trust' || currentTab === 'billing' || currentTab === 'sales' || currentTab === 'transactions' || currentTab === 'books' || currentTab === 'wip' || currentTab === 'kpis') && (
-            <FinanceSuite
-              tenant={currentTenant}
-              currentUser={currentUser}
-              matters={currentTenantMatters}
-              trustTransactions={currentTenantTransactions}
-              onProcessTrustTransaction={handleProcessTrustTransaction}
-              initialSubTab={
-                currentTab.startsWith('finance-transactions') || currentTab === 'transactions'
-                  ? 'transactions'
-                  : currentTab.startsWith('finance-books') || currentTab === 'books'
-                  ? 'books'
-                  : 'sales'
-              }
-              initialSalesTab={
-                currentTab === 'finance-sales-quotations'
-                  ? 'quotations'
-                  : currentTab === 'finance-sales-estimates'
-                  ? 'estimates'
-                  : currentTab === 'finance-sales-invoices' || currentTab === 'finance-sales'
-                  ? 'invoices'
-                  : currentTab === 'finance-sales-payments_received'
-                  ? 'payments_received'
-                  : currentTab === 'finance-sales-tax_rates'
-                  ? 'tax_rates'
-                  : 'invoices'
-              }
-              onSubTabChange={(subTab) => {
-                const map: Record<string, string> = {
-                  sales: 'finance-sales',
-                  transactions: 'finance-transactions',
-                  books: 'finance-books',
-                };
-                setCurrentTab(map[subTab] || 'finance-sales');
-              }}
-              onSalesTabChange={(salesTab) => {
-                setCurrentTab(`finance-sales-${salesTab}`);
-              }}
-              initialTransactionsTab={
-                currentTab === 'finance-transactions-expense'
-                  ? 'expense'
-                  : currentTab === 'finance-transactions-deposit'
-                  ? 'deposit'
-                  : currentTab === 'finance-transactions-transfer'
-                  ? 'transfer'
-                  : currentTab === 'finance-transactions-report'
-                  ? 'report'
-                  : currentTab === 'finance-transactions-pnl_general'
-                  ? 'pnl_general'
-                  : currentTab === 'finance-transactions-pnl_summary'
-                  ? 'pnl_summary'
-                  : currentTab === 'finance-transactions-balance_sheet'
-                  ? 'balance_sheet'
-                  : currentTab === 'finance-transactions-bank_cash'
-                  ? 'bank_cash'
-                  : 'expense'
-              }
-              onTransactionsTabChange={(txTab) => {
-                setCurrentTab(`finance-transactions-${txTab}`);
-              }}
-            />
-          )}
+            {(currentTab.startsWith('finance') || currentTab === 'trust' || currentTab === 'billing' || currentTab === 'sales' || currentTab === 'transactions' || currentTab === 'books' || currentTab === 'wip' || currentTab === 'kpis') && (
+              <FinanceSuite
+                tenant={currentTenant}
+                currentUser={currentUser}
+                matters={currentTenantMatters}
+                trustTransactions={currentTenantTransactions}
+                onProcessTrustTransaction={handleProcessTrustTransaction}
+                initialSubTab={
+                  currentTab.startsWith('finance-transactions') || currentTab === 'transactions'
+                    ? 'transactions'
+                    : currentTab.startsWith('finance-books') || currentTab === 'books'
+                    ? 'books'
+                    : 'sales'
+                }
+                initialSalesTab={
+                  currentTab === 'finance-sales-quotations'
+                    ? 'quotations'
+                    : currentTab === 'finance-sales-estimates'
+                    ? 'estimates'
+                    : currentTab === 'finance-sales-invoices' || currentTab === 'finance-sales'
+                    ? 'invoices'
+                    : currentTab === 'finance-sales-payments_received'
+                    ? 'payments_received'
+                    : currentTab === 'finance-sales-tax_rates'
+                    ? 'tax_rates'
+                    : 'invoices'
+                }
+                onSubTabChange={(subTab) => {
+                  const map: Record<string, string> = {
+                    sales: 'finance-sales',
+                    transactions: 'finance-transactions',
+                    books: 'finance-books',
+                  };
+                  setCurrentTab(map[subTab] || 'finance-sales');
+                }}
+                onSalesTabChange={(salesTab) => {
+                  setCurrentTab(`finance-sales-${salesTab}`);
+                }}
+                initialTransactionsTab={
+                  currentTab === 'finance-transactions-expense'
+                    ? 'expense'
+                    : currentTab === 'finance-transactions-deposit'
+                    ? 'deposit'
+                    : currentTab === 'finance-transactions-transfer'
+                    ? 'transfer'
+                    : currentTab === 'finance-transactions-report'
+                    ? 'report'
+                    : currentTab === 'finance-transactions-pnl_general'
+                    ? 'pnl_general'
+                    : currentTab === 'finance-transactions-pnl_summary'
+                    ? 'pnl_summary'
+                    : currentTab === 'finance-transactions-balance_sheet'
+                    ? 'balance_sheet'
+                    : currentTab === 'finance-transactions-bank_cash'
+                    ? 'bank_cash'
+                    : 'expense'
+                }
+                onTransactionsTabChange={(txTab) => {
+                  setCurrentTab(`finance-transactions-${txTab}`);
+                }}
+                isUnlocked={isFinanceUnlocked}
+                onUnlock={(user) => {
+                  setIsFinanceUnlocked(true);
+                  setAuthorizedFinancePersonnel(user);
+                }}
+                onLock={() => {
+                  setIsFinanceUnlocked(false);
+                  setAuthorizedFinancePersonnel(null);
+                }}
+                authorizedUser={authorizedFinancePersonnel}
+                onBackToDashboard={() => setCurrentTab('dashboard')}
+              />
+            )}
 
-          {currentTab.startsWith('documents') && (
-            <DocumentAssembly
-              tenant={currentTenant}
-              currentUser={currentUser}
-              matters={currentTenantMatters}
-              initialSubTab={
-                currentTab === 'documents-templates'
-                  ? 'templates'
-                  : 'files'
-              }
-              onSubTabChange={(subTab) => {
-                const map: Record<string, string> = {
-                  files: 'documents-files',
-                  templates: 'documents-templates',
-                };
-                setCurrentTab(map[subTab] || 'documents-files');
-              }}
-            />
-          )}
+            {currentTab.startsWith('documents') && (
+              <DocumentAssembly
+                tenant={currentTenant}
+                currentUser={currentUser}
+                matters={currentTenantMatters}
+                initialSubTab={
+                  currentTab === 'documents-templates'
+                    ? 'templates'
+                    : 'files'
+                }
+                onSubTabChange={(subTab) => {
+                  const map: Record<string, string> = {
+                    files: 'documents-files',
+                    templates: 'documents-templates',
+                  };
+                  setCurrentTab(map[subTab] || 'documents-files');
+                }}
+              />
+            )}
 
-          {(currentTab.startsWith('crm') || currentTab === 'clients' || currentTab === 'mailbox' || currentTab === 'leads') && (
-            <CRMSuite
-              tenant={currentTenant}
-              currentUser={currentUser}
-              matters={currentTenantMatters}
-              initialSubTab={
-                currentTab === 'crm-mailbox' || currentTab === 'mailbox'
-                  ? 'mailbox'
-                  : currentTab === 'crm-leads' || currentTab === 'leads'
-                  ? 'leads'
-                  : 'clients'
-              }
-              onSubTabChange={(subTab) => {
-                const map: Record<string, string> = {
-                  clients: 'crm-clients',
-                  mailbox: 'crm-mailbox',
-                  leads: 'crm-leads',
-                };
-                setCurrentTab(map[subTab] || 'crm-clients');
-              }}
-            />
-          )}
+            {(currentTab.startsWith('crm') || currentTab === 'clients' || currentTab === 'mailbox' || currentTab === 'leads') && (
+              <CRMSuite
+                tenant={currentTenant}
+                currentUser={currentUser}
+                matters={currentTenantMatters}
+                initialSubTab={
+                  currentTab === 'crm-mailbox' || currentTab === 'mailbox'
+                    ? 'mailbox'
+                    : currentTab === 'crm-leads' || currentTab === 'leads'
+                    ? 'leads'
+                    : 'clients'
+                }
+                onSubTabChange={(subTab) => {
+                  const map: Record<string, string> = {
+                    clients: 'crm-clients',
+                    mailbox: 'crm-mailbox',
+                    leads: 'crm-leads',
+                  };
+                  setCurrentTab(map[subTab] || 'crm-clients');
+                }}
+              />
+            )}
 
-          {currentTab.startsWith('settings') && (
-            <BackupDatabaseView
-              tenant={currentTenant}
-              currentUser={currentUser}
-              onNavigateTab={(tab) => setCurrentTab(tab)}
-              matters={allMatters}
-              transactions={allTransactions}
-              timeEntries={allTimeEntries}
-            />
-          )}
+            {currentTab.startsWith('settings') && (
+              <BackupDatabaseView
+                tenant={currentTenant}
+                currentUser={currentUser}
+                onNavigateTab={(tab) => setCurrentTab(tab)}
+                matters={allMatters}
+                transactions={allTransactions}
+                timeEntries={allTimeEntries}
+              />
+            )}
 
-          {currentTab === 'code' && <CodeAndSchemaViewer />}
+            {currentTab === 'code' && <CodeAndSchemaViewer />}
+          </Suspense>
         </div>
 
         {/* Bottom Persistent Status Bar */}
@@ -410,22 +505,30 @@ export default function App() {
       </div>
 
       {/* Zero-Touch Onboarding Modal */}
-      <ZeroTouchOnboardingModal
-        isOpen={showOnboardingModal}
-        onClose={() => setShowOnboardingModal(false)}
-        onTenantProvisioned={handleTenantProvisioned}
-        existingTenants={tenants}
-      />
+      {showOnboardingModal && (
+        <Suspense fallback={<LoadingOrbFallback message="Launching Provisioning Engine..." state="working" fullScreen />}>
+          <ZeroTouchOnboardingModal
+            isOpen={showOnboardingModal}
+            onClose={() => setShowOnboardingModal(false)}
+            onTenantProvisioned={handleTenantProvisioned}
+            existingTenants={tenants}
+          />
+        </Suspense>
+      )}
 
       {/* New Matter Modal */}
-      <NewMatterModal
-        tenant={currentTenant}
-        currentUser={currentUser}
-        existingMatters={currentTenantMatters}
-        isOpen={showNewMatterModal}
-        onClose={() => setShowNewMatterModal(false)}
-        onSaveMatter={handleSaveMatter}
-      />
+      {showNewMatterModal && (
+        <Suspense fallback={<LoadingOrbFallback message="Preparing Docket Intake..." state="solving" fullScreen />}>
+          <NewMatterModal
+            tenant={currentTenant}
+            currentUser={currentUser}
+            existingMatters={currentTenantMatters}
+            isOpen={showNewMatterModal}
+            onClose={() => setShowNewMatterModal(false)}
+            onSaveMatter={handleSaveMatter}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

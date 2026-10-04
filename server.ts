@@ -45,8 +45,8 @@ function stripSalutations(text: string): string {
 function getDirectFallbackAnswer(userMsg: string): string {
   const lower = userMsg.toLowerCase().trim();
 
-  if (lower.includes('iolta') || lower.includes('escrow') || lower.includes('trust')) {
-    return `An IOLTA (Interest on Lawyers' Trust Accounts) account holds client escrow funds separately from firm operating accounts. Three-way reconciliation requires verifying that the bank statement, main trust cash ledger, and the sum of all individual client subledgers match identically to prevent commingling.`;
+  if (lower.includes('escrow') || lower.includes('trust')) {
+    return `A client trust account holds client escrow funds separately from firm operating accounts. Three-way reconciliation requires verifying that the bank statement, main trust cash ledger, and the sum of all individual client subledgers match identically to prevent commingling.`;
   }
   if (lower.includes('case') || lower.includes('docket') || lower.includes('matter')) {
     return `Active matters include:

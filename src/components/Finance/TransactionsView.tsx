@@ -119,17 +119,17 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
   // Deposit form state
   const [newDepDepositor, setNewDepDepositor] = useState(matters[0]?.clientName || '');
   const [newDepMatter, setNewDepMatter] = useState(matters[0]?.matterNumber || '');
-  const [newDepAccount, setNewDepAccount] = useState('Citibank IOLTA Client Trust Account (#1190)');
+  const [newDepAccount, setNewDepAccount] = useState('Citibank Client Trust Account (#1190)');
   const [newDepMethod, setNewDepMethod] = useState<FirmDeposit['paymentMethod']>('Wire Transfer');
   const [newDepAmount, setNewDepAmount] = useState('');
   const [newDepType, setNewDepType] = useState<FirmDeposit['type']>('Trust Retainer');
   const [newDepNotes, setNewDepNotes] = useState('');
 
   // Transfer form state
-  const [newTrfFrom, setNewTrfFrom] = useState('Citibank IOLTA Client Trust Account (#1190)');
+  const [newTrfFrom, setNewTrfFrom] = useState('Citibank Client Trust Account (#1190)');
   const [newTrfTo, setNewTrfTo] = useState('JPMorgan Chase Operating Checking (#4892)');
   const [newTrfAmount, setNewTrfAmount] = useState('');
-  const [newTrfType, setNewTrfType] = useState<FirmTransfer['type']>('IOLTA Earned Fee Drawdown');
+  const [newTrfType, setNewTrfType] = useState<FirmTransfer['type']>('Trust Earned Fee Drawdown');
   const [newTrfMatter, setNewTrfMatter] = useState(matters[0]?.matterNumber || '');
   const [newTrfNotes, setNewTrfNotes] = useState('');
 
@@ -171,7 +171,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       date: new Date().toISOString(),
       referenceNumber: newExp.referenceNumber,
       type: 'OPERATING_EXPENSE',
-      account: newExpAccount.includes('IOLTA') ? 'IOLTA Trust Bank' : 'Operating Cash Bank',
+      account: newExpAccount.includes('Trust') ? 'Client Trust Bank' : 'Operating Cash Bank',
       description: `${newExp.category} - ${newExp.payee}`,
       amount: amt,
       direction: 'OUTFLOW',
@@ -219,7 +219,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
       date: new Date().toISOString(),
       referenceNumber: newDep.referenceNumber,
       type: newDepType === 'Trust Retainer' ? 'TRUST_DEPOSIT' : 'OPERATING_INFLOW',
-      account: newDepAccount.includes('IOLTA') ? 'IOLTA Trust Bank' : 'Operating Cash Bank',
+      account: newDepAccount.includes('Trust') ? 'Client Trust Bank' : 'Operating Cash Bank',
       clientName: newDepDepositor,
       matterNumber: newDepMatter,
       description: `${newDep.type} from ${newDep.depositor}`,
@@ -480,7 +480,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               date: new Date().toISOString(),
               referenceNumber: newExp.prefix,
               type: 'OPERATING_EXPENSE',
-              account: newExp.accountName.includes('IOLTA') ? 'IOLTA Trust Bank' : 'Operating Cash Bank',
+              account: newExp.accountName.includes('Trust') ? 'Client Trust Bank' : 'Operating Cash Bank',
               description: `${newExp.category || 'Expense'} - ${newExp.title}`,
               amount: newExp.amount,
               direction: 'OUTFLOW',
@@ -505,8 +505,8 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
               tenantId: tenant.id,
               date: new Date().toISOString(),
               referenceNumber: newDep.referenceNumber || `DEP-${Date.now().toString().slice(-6)}`,
-              type: newDep.account.includes('IOLTA') ? 'TRUST_DEPOSIT' : 'OPERATING_INFLOW',
-              account: newDep.account.includes('IOLTA') ? 'IOLTA Trust Bank' : 'Operating Cash Bank',
+              type: newDep.account.includes('Trust') ? 'TRUST_DEPOSIT' : 'OPERATING_INFLOW',
+              account: newDep.account.includes('Trust') ? 'Client Trust Bank' : 'Operating Cash Bank',
               description: newDep.name,
               amount: newDep.amount,
               direction: 'INFLOW',
@@ -660,7 +660,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                 >
                   <option value="JPMorgan Chase Operating Checking (#4892)">JPMorgan Chase Operating Checking (#4892)</option>
                   <option value="Cashier Vault & Petty Cash (#0012)">Cashier Vault & Petty Cash (#0012)</option>
-                  <option value="Citibank IOLTA Client Trust Account (#1190)">Citibank IOLTA Client Trust Account (#1190)</option>
+                  <option value="Citibank Client Trust Account (#1190)">Citibank Client Trust Account (#1190)</option>
                 </select>
               </div>
 
@@ -746,7 +746,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     onChange={(e) => setNewDepType(e.target.value as any)}
                     className="w-full bg-[#202230] border border-[#2d3044] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                   >
-                    <option value="Trust Retainer">Trust Retainer (IOLTA)</option>
+                    <option value="Trust Retainer">Trust Retainer (Client Trust)</option>
                     <option value="Earned Fee Settlement">Earned Fee Settlement</option>
                     <option value="Escrow Holding">Escrow Holding</option>
                     <option value="Capital Injection">Capital Injection</option>
@@ -774,7 +774,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     onChange={(e) => setNewDepAccount(e.target.value)}
                     className="w-full bg-[#202230] border border-[#2d3044] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                   >
-                    <option value="Citibank IOLTA Client Trust Account (#1190)">Citibank IOLTA Client Trust Account (#1190)</option>
+                    <option value="Citibank Client Trust Account (#1190)">Citibank Client Trust Account (#1190)</option>
                     <option value="JPMorgan Chase Operating Checking (#4892)">JPMorgan Chase Operating Checking (#4892)</option>
                     <option value="Standard Chartered Escrow Holding (#7721)">Standard Chartered Escrow Holding (#7721)</option>
                   </select>
@@ -867,7 +867,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   onChange={(e) => setNewTrfType(e.target.value as any)}
                   className="w-full bg-[#202230] border border-[#2d3044] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                 >
-                  <option value="IOLTA Earned Fee Drawdown">IOLTA Earned Fee Drawdown (Trust to Operating)</option>
+                  <option value="Trust Earned Fee Drawdown">Trust Earned Fee Drawdown (Trust to Operating)</option>
                   <option value="Disbursement Reimbursement">Disbursement Reimbursement</option>
                   <option value="Escrow Stakeholder Release">Escrow Stakeholder Release</option>
                   <option value="Inter-Account Liquidity">Inter-Account Liquidity Balance</option>
@@ -883,7 +883,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     onChange={(e) => setNewTrfFrom(e.target.value)}
                     className="w-full bg-[#202230] border border-[#2d3044] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                   >
-                    <option value="Citibank IOLTA Client Trust Account (#1190)">Citibank IOLTA Client Trust (#1190)</option>
+                    <option value="Citibank Client Trust Account (#1190)">Citibank Client Trust (#1190)</option>
                     <option value="JPMorgan Chase Operating Checking (#4892)">JPMorgan Chase Operating (#4892)</option>
                     <option value="Standard Chartered Escrow Holding (#7721)">Standard Chartered Escrow (#7721)</option>
                   </select>
@@ -896,7 +896,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                     className="w-full bg-[#202230] border border-[#2d3044] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500"
                   >
                     <option value="JPMorgan Chase Operating Checking (#4892)">JPMorgan Chase Operating (#4892)</option>
-                    <option value="Citibank IOLTA Client Trust Account (#1190)">Citibank IOLTA Client Trust (#1190)</option>
+                    <option value="Citibank Client Trust Account (#1190)">Citibank Client Trust (#1190)</option>
                     <option value="Standard Chartered Escrow Holding (#7721)">Standard Chartered Escrow (#7721)</option>
                   </select>
                 </div>
@@ -990,7 +990,7 @@ export const TransactionsView: React.FC<TransactionsViewProps> = ({
                   <label className="block text-slate-300 font-semibold mb-1">Account Type</label>
                   <select className="w-full bg-[#202230] border border-[#2d3044] rounded-lg px-3 py-2 text-white focus:outline-none focus:border-cyan-500">
                     <option>Operating Checking</option>
-                    <option>IOLTA Client Trust</option>
+                    <option>Client Trust Account</option>
                     <option>Commercial Escrow</option>
                     <option>Vault Cash</option>
                   </select>

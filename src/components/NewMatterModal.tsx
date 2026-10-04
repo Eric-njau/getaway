@@ -233,7 +233,7 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
 
           <div>
             <label className="block text-slate-700 mb-1 font-semibold">
-              Initial IOLTA Retainer Escrow Deposit ($ USD)
+              Initial Client Trust Retainer Deposit ($ USD)
             </label>
             <input
               type="number"

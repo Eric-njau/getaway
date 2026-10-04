@@ -39,8 +39,8 @@ CREATE TABLE IF NOT EXISTS tenant_settings (
     bar_registration_number VARCHAR(128) NOT NULL,
     state_jurisdiction VARCHAR(255) NOT NULL,
     federal_tax_id VARCHAR(64) NOT NULL,
-    iolta_account_number VARCHAR(64) NOT NULL,
-    iolta_bank_name VARCHAR(255) NOT NULL,
+    trust_account_number VARCHAR(64) NOT NULL,
+    trust_bank_name VARCHAR(255) NOT NULL,
     operating_account_number VARCHAR(64) NOT NULL,
     operating_bank_name VARCHAR(255) NOT NULL,
     s3_vault_prefix VARCHAR(512) NOT NULL,
@@ -106,15 +106,15 @@ CREATE TABLE IF NOT EXISTS matter_parties (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 9. Double-Entry IOLTA Trust & Operating Ledgers
+-- 9. Double-Entry Client Trust & Operating Ledgers
 CREATE TABLE IF NOT EXISTS trust_ledgers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
     matter_id UUID NOT NULL REFERENCES matters(id) ON DELETE RESTRICT,
     amount NUMERIC(14,2) NOT NULL CHECK (amount > 0.00),
     type VARCHAR(32) NOT NULL CHECK (type IN ('TRUST_DEPOSIT', 'EARNED_FEE_DISBURSEMENT', 'THIRD_PARTY_EXPENSE', 'CLIENT_REFUND')),
-    debit_account VARCHAR(64) NOT NULL CHECK (debit_account IN ('IOLTA_TRUST_BANK', 'OPERATING_CASH_BANK', 'ACCOUNTS_RECEIVABLE')),
-    credit_account VARCHAR(64) NOT NULL CHECK (credit_account IN ('CLIENT_TRUST_LIABILITY', 'LEGAL_FEE_INCOME', 'IOLTA_TRUST_BANK')),
+    debit_account VARCHAR(64) NOT NULL CHECK (debit_account IN ('CLIENT_TRUST_BANK', 'OPERATING_CASH_BANK', 'ACCOUNTS_RECEIVABLE')),
+    credit_account VARCHAR(64) NOT NULL CHECK (credit_account IN ('CLIENT_TRUST_LIABILITY', 'LEGAL_FEE_INCOME', 'CLIENT_TRUST_BANK')),
     reference_number VARCHAR(128) NOT NULL,
     description TEXT NOT NULL,
     authorized_by UUID NOT NULL REFERENCES users(id),

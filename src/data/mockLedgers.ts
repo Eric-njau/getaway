@@ -2,7 +2,7 @@ import { TrustTransaction } from '../types';
 
 export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
   // ==========================================
-  // VANO-LAW LLP IOLTA Trust Transactions
+  // VANO-LAW LLP Client Trust Transactions
   // ==========================================
   {
     id: 'tx_vano_01',
@@ -13,7 +13,7 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     date: '2026-01-12T10:00:00Z',
     amount: 150000,
     type: 'TRUST_DEPOSIT',
-    debitAccount: 'IOLTA_TRUST_BANK',
+    debitAccount: 'CLIENT_TRUST_BANK',
     creditAccount: 'CLIENT_TRUST_LIABILITY',
     description: 'Initial Retainer Deposit per Engagement Agreement (Apex Health v. Synthetix)',
     referenceNumber: 'WIRE-JPMC-881920',
@@ -29,9 +29,9 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     amount: 25000,
     type: 'EARNED_FEE_DISBURSEMENT',
     debitAccount: 'OPERATING_CASH_BANK',
-    creditAccount: 'IOLTA_TRUST_BANK',
+    creditAccount: 'CLIENT_TRUST_BANK',
     description: 'Transfer of Earned Fees: Motion to Dismiss Opposition Drafting (Inv #VL-2026-019)',
-    referenceNumber: 'IOLTA-XFER-001',
+    referenceNumber: 'TRUST-XFER-001',
     authorizedBy: 'Alexander Vano, Esq. (Admin)',
   },
   {
@@ -43,7 +43,7 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     date: '2026-01-28T09:15:00Z',
     amount: 300000,
     type: 'TRUST_DEPOSIT',
-    debitAccount: 'IOLTA_TRUST_BANK',
+    debitAccount: 'CLIENT_TRUST_BANK',
     creditAccount: 'CLIENT_TRUST_LIABILITY',
     description: 'M&A Transaction Legal Escrow & HSR Filing Escrow Deposit',
     referenceNumber: 'FEDWIRE-NY-99104',
@@ -59,9 +59,9 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     amount: 50000,
     type: 'EARNED_FEE_DISBURSEMENT',
     debitAccount: 'OPERATING_CASH_BANK',
-    creditAccount: 'IOLTA_TRUST_BANK',
+    creditAccount: 'CLIENT_TRUST_BANK',
     description: 'Transfer of Earned Fees: Regulatory Filings & Due Diligence Review',
-    referenceNumber: 'IOLTA-XFER-002',
+    referenceNumber: 'TRUST-XFER-002',
     authorizedBy: 'Alexander Vano, Esq. (Admin)',
   },
   {
@@ -73,7 +73,7 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     date: '2026-02-10T11:00:00Z',
     amount: 100000,
     type: 'TRUST_DEPOSIT',
-    debitAccount: 'IOLTA_TRUST_BANK',
+    debitAccount: 'CLIENT_TRUST_BANK',
     creditAccount: 'CLIENT_TRUST_LIABILITY',
     description: 'Patent Litigation Defense Retainer & Expert Witness Advance',
     referenceNumber: 'WIRE-SVB-441920',
@@ -88,8 +88,8 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     date: '2026-03-15T10:45:00Z',
     amount: 15000,
     type: 'THIRD_PARTY_EXPENSE',
-    debitAccount: 'IOLTA_TRUST_BANK',
-    creditAccount: 'IOLTA_TRUST_BANK',
+    debitAccount: 'CLIENT_TRUST_BANK',
+    creditAccount: 'CLIENT_TRUST_BANK',
     description: 'Direct Trust Disbursement: Scientific Expert Deposition Retainer (Dr. K. Vance)',
     referenceNumber: 'CHECK-#8812',
     authorizedBy: 'Elena Rostova, Esq. (Partner)',
@@ -103,7 +103,7 @@ export const MOCK_TRUST_TRANSACTIONS: TrustTransaction[] = [
     date: '2026-03-01T15:00:00Z',
     amount: 175000,
     type: 'TRUST_DEPOSIT',
-    debitAccount: 'IOLTA_TRUST_BANK',
+    debitAccount: 'CLIENT_TRUST_BANK',
     creditAccount: 'CLIENT_TRUST_LIABILITY',
     description: 'SEC Regulatory Enforcement Defense Retainer & Forensic Audit Escrow',
     referenceNumber: 'WIRE-CITI-33019',

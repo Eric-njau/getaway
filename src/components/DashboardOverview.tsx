@@ -188,8 +188,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
   const getDirectClientAnswer = (prompt: string): string => {
     const lower = prompt.toLowerCase();
-    if (lower.includes('iolta') || lower.includes('escrow') || lower.includes('trust')) {
-      return 'An IOLTA account holds client trust funds segregated from operating funds. Monthly three-way reconciliation requires the bank statement, cash ledger, and the total of all client subledgers to match identically.';
+    if (lower.includes('escrow') || lower.includes('trust')) {
+      return 'A client trust account holds client trust funds segregated from operating funds. Monthly three-way reconciliation requires the bank statement, cash ledger, and the total of all client subledgers to match identically.';
     }
     if (lower.includes('case') || lower.includes('matter') || lower.includes('docket')) {
       return `Current active matters include:
@@ -226,7 +226,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     } catch (e) {}
     return [
       { id: 1, text: 'File notice of motion for NOVA3 land grabbing', status: 'In Progress', endDate: '02.15.2025', done: false },
-      { id: 2, text: 'Reconcile IOLTA escrow client subledgers for ABSA', status: 'Pending', endDate: '02.20.2025', done: false },
+      { id: 2, text: 'Reconcile client trust escrow subledgers for ABSA', status: 'Pending', endDate: '02.20.2025', done: false },
       { id: 3, text: 'Prepare mediation dossier for Lucy vs James custody', status: 'Completed', endDate: '02.05.2025', done: true },
       { id: 4, text: 'Transmit LEDES 1998B invoice batch to insurance carrier', status: 'In Progress', endDate: '02.28.2025', done: false },
     ];
@@ -455,7 +455,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     },
     {
       id: 2,
-      title: 'IOLTA Trust Account Reconciliation Notice',
+      title: 'Client Trust Account Reconciliation Notice',
       date: '01 Sep 2026',
       content: 'All associate attorneys must submit their September LEDES time logs for monthly trust ledger audit.',
     },
@@ -1788,7 +1788,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             {/* Financial Account Balances */}
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div className="p-3 bg-slate-50 rounded-lg border border-slate-200/80">
-                <span className="text-[10px] font-bold uppercase text-slate-400 block">IOLTA Escrow</span>
+                <span className="text-[10px] font-bold uppercase text-slate-400 block">Trust Escrow</span>
                 <span className="text-sm font-bold text-emerald-700 font-mono mt-0.5 block">
                   {fmt(selectedMatterForModal.trustBalance)}
                 </span>

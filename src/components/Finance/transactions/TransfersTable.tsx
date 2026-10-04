@@ -195,7 +195,7 @@ export const TransfersTable: React.FC<TransfersTableProps> = ({
     },
     {
       id: 'trf-2',
-      fromAccount: 'IOLTA Trust Bank',
+      fromAccount: 'Client Trust Bank',
       toAccount: 'Main account',
       amount: 850000.0,
       date: '09.15.2026',
@@ -205,7 +205,7 @@ export const TransfersTable: React.FC<TransfersTableProps> = ({
       messageCode: 'CBK-EFT-TRF-850K',
       timeUpdated: '11:24:30',
       isCodeLocked: true,
-      referenceNumber: 'TRF-IOLTA-2026-0915',
+      referenceNumber: 'TRF-TRUST-2026-0915',
       notes: 'Drawdown of earned fees from trust account to firm main operating account following invoice approval.',
       status: 'Completed',
     },
@@ -500,7 +500,7 @@ export const TransfersTable: React.FC<TransfersTableProps> = ({
               <option value="Main account">Main account</option>
               <option value="ABSA">ABSA</option>
               <option value="Gulf African Bank">Gulf African Bank</option>
-              <option value="IOLTA Trust Bank">IOLTA Trust Bank</option>
+              <option value="Client Trust Bank">Client Trust Bank</option>
             </select>
           </div>
 
@@ -928,7 +928,7 @@ export const TransfersTable: React.FC<TransfersTableProps> = ({
                       <option value="Main account">Main account</option>
                       <option value="ABSA">ABSA</option>
                       <option value="Gulf African Bank">Gulf African Bank</option>
-                      <option value="IOLTA Trust Bank">IOLTA Trust Bank</option>
+                      <option value="Client Trust Bank">Client Trust Bank</option>
                     </select>
                   </div>
 
@@ -1251,7 +1251,7 @@ export const TransfersTable: React.FC<TransfersTableProps> = ({
                       <option value="Main account">Main account</option>
                       <option value="ABSA">ABSA</option>
                       <option value="Gulf African Bank">Gulf African Bank</option>
-                      <option value="IOLTA Trust Bank">IOLTA Trust Bank</option>
+                      <option value="Client Trust Bank">Client Trust Bank</option>
                     </select>
                   </div>
                   <div>

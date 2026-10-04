@@ -146,7 +146,7 @@ export const LegalKPIsView: React.FC<LegalKPIsViewProps> = ({
         {/* KPI 6: Trust Account Compliance Score */}
         <div className="p-4 rounded-2xl bg-[#161722] border border-[#262838] shadow-sm">
           <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-            <span>IOLTA Ethics Compliance Score</span>
+            <span>Client Trust Ethics Compliance Score</span>
             <ShieldCheck className="w-4 h-4 text-cyan-400" />
           </div>
           <div className="flex items-baseline space-x-2 mt-2">

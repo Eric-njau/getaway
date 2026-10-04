@@ -242,23 +242,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           )}
         </div>
 
-        {/* User Profile Pill ("Admin" + Avatar + Dropdown) */}
+        {/* User Profile Pill ("Admin" + Blank Photo + Dropdown) */}
         <div className="relative">
           <button
             onClick={() => setShowUserDropdown(!showUserDropdown)}
             className="flex items-center space-x-2 pl-1.5 pr-2 py-1 rounded-full hover:bg-white/15 transition-colors"
           >
-            {currentUser.avatarUrl ? (
-              <img
-                src={currentUser.avatarUrl}
-                alt={currentUser.name}
-                className="w-7 h-7 rounded-full object-cover ring-1 ring-white/50"
-              />
-            ) : (
-              <div className="w-7 h-7 rounded-full bg-white/20 text-white font-bold flex items-center justify-center text-xs ring-1 ring-white/40">
-                A
-              </div>
-            )}
+            {/* Blank photo circle */}
+            <div className="w-7 h-7 rounded-full bg-white/20 ring-1 ring-white/40 flex-shrink-0" />
             <span className="text-xs font-bold text-white hidden sm:inline">{t('header.admin', 'Admin')}</span>
             <ChevronDown className="w-3 h-3 text-white/80" />
           </button>

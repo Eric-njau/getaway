@@ -15,8 +15,8 @@ export interface TenantSettings {
   barRegistrationNumber: string;
   stateJurisdiction: string;
   federalTaxId: string;
-  ioltaAccountNumber: string;
-  ioltaBankName: string;
+  trustAccountNumber: string;
+  trustBankName: string;
   operatingAccountNumber: string;
   operatingBankName: string;
   s3VaultPrefix: string;
@@ -203,8 +203,8 @@ export interface TrustTransaction {
   date: string;
   amount: number;
   type: 'TRUST_DEPOSIT' | 'EARNED_FEE_DISBURSEMENT' | 'THIRD_PARTY_EXPENSE' | 'CLIENT_REFUND';
-  debitAccount: 'IOLTA_TRUST_BANK' | 'OPERATING_CASH_BANK' | 'ACCOUNTS_RECEIVABLE';
-  creditAccount: 'CLIENT_TRUST_LIABILITY' | 'LEGAL_FEE_INCOME' | 'IOLTA_TRUST_BANK';
+  debitAccount: 'CLIENT_TRUST_BANK' | 'OPERATING_CASH_BANK' | 'ACCOUNTS_RECEIVABLE';
+  creditAccount: 'CLIENT_TRUST_LIABILITY' | 'LEGAL_FEE_INCOME' | 'CLIENT_TRUST_BANK';
   description: string;
   referenceNumber: string;
   authorizedBy: string;
@@ -500,7 +500,7 @@ export interface FinancePaymentReceived {
   matterTitle: string;
   paymentDate: string;
   amount: number;
-  paymentMethod: 'Wire Transfer' | 'IOLTA Trust Drawdown' | 'ACH Direct Debit' | 'Credit Card' | 'Cheque' | 'Escrow Release';
+  paymentMethod: 'Wire Transfer' | 'Client Trust Drawdown' | 'ACH Direct Debit' | 'Credit Card' | 'Cheque' | 'Escrow Release';
   referenceNumber: string;
   status: 'Cleared' | 'Processing' | 'Reconciled';
   depositedToAccount: string;
@@ -521,7 +521,7 @@ export interface FinanceGeneralTransaction {
     | 'RETAINER_DRAWDOWN' 
     | 'COURT_FEE_PAYMENT' 
     | 'VENDOR_PAYOUT';
-  account: 'IOLTA Trust Bank' | 'Operating Cash Bank' | 'Escrow Holding' | 'Payroll & Disb';
+  account: 'Client Trust Bank' | 'Operating Cash Bank' | 'Escrow Holding' | 'Payroll & Disb';
   clientName?: string;
   matterNumber?: string;
   description: string;

@@ -30,6 +30,8 @@ import {
   Banknote,
   Database,
   KeyRound,
+  Lock,
+  Unlock,
 } from 'lucide-react';
 import { Tenant, User } from '../types';
 import { useLanguage } from '../context/LanguageContext';
@@ -45,6 +47,7 @@ interface SidebarProps {
   onOpenOnboardingModal?: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  isFinanceUnlocked?: boolean;
 }
 
 interface NavGrandchildItem {
@@ -83,6 +86,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenOnboardingModal,
   isCollapsed = false,
   onToggleCollapse,
+  isFinanceUnlocked = false,
 }) => {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
@@ -213,12 +217,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'settings_backup', label: t('nav.backup_db', 'Back Up Database'), tab: 'settings-backup', icon: Database },
       ],
     },
-    {
-      id: 'user_guide',
-      label: t('nav.user_guide', 'User Guide'),
-      icon: BookOpen,
-      tab: 'code',
-    },
   ];
 
   // Filter items by search query
@@ -277,8 +275,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="flex-1 overflow-y-auto px-2 py-2 space-y-1 text-xs">
         {filteredSections.map((item) => {
           const Icon = item.icon;
+          const isFinanceLocked = item.id === 'Finance' && !isFinanceUnlocked;
+          const hasSubmenu = item.hasSubmenu && !isFinanceLocked;
+          const isExpanded = hasSubmenu && Boolean(expandedMenus[item.id]);
           const isItemActive =
             currentTab === item.tab ||
+            (isFinanceLocked &&
+              (currentTab.startsWith('finance') ||
+                currentTab === 'trust' ||
+                currentTab === 'billing' ||
+                currentTab === 'sales' ||
+                currentTab === 'transactions' ||
+                currentTab === 'books' ||
+                currentTab === 'wip' ||
+                currentTab === 'kpis')) ||
             Boolean(
               item.children?.some(
                 (c) =>
@@ -286,20 +296,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   c.children?.some((gc) => gc.tab === currentTab)
               )
             );
-          const isExpanded = expandedMenus[item.id];
 
           return (
             <div key={item.id} className="space-y-0.5">
               <button
                 onClick={() => {
-                  if (item.hasSubmenu) {
+                  if (item.id === 'Finance' && !isFinanceUnlocked) {
+                    onSelectTab('finance-sales');
+                    return;
+                  }
+                  if (hasSubmenu) {
                     toggleSubmenu(item.id);
                   } else if (item.tab) {
                     onSelectTab(item.tab);
                   }
                 }}
                 className={`w-full flex items-center justify-between px-3 py-2 rounded-md transition-all text-left group ${
-                  isItemActive && !item.hasSubmenu
+                  isItemActive && !hasSubmenu
                     ? 'bg-cyan-600/20 text-cyan-400 font-semibold border-l-2 border-cyan-400'
                     : 'text-slate-300 hover:bg-[#202230] hover:text-white'
                 }`}
@@ -313,11 +326,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   />
                   {!isCollapsed && (
-                    <span className="truncate tracking-wide font-medium">{item.label}</span>
+                    <div className="flex items-center space-x-1.5 truncate">
+                      <span className="truncate tracking-wide font-medium">{item.label}</span>
+                      {item.id === 'Finance' && (
+                        <span
+                          className={`inline-flex items-center space-x-0.5 px-1.5 py-0.5 rounded text-[9px] font-mono border ${
+                            isFinanceUnlocked
+                              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                              : 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40'
+                          }`}
+                          title={isFinanceUnlocked ? 'Finance Docket: Unlocked' : 'Finance Docket: Locked'}
+                        >
+                          {isFinanceUnlocked ? (
+                            <Unlock className="w-2.5 h-2.5 text-emerald-400" />
+                          ) : (
+                            <Lock className="w-2.5 h-2.5 text-cyan-400" />
+                          )}
+                          <span>{isFinanceUnlocked ? 'Open' : 'Locked'}</span>
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 
-                {!isCollapsed && item.hasSubmenu && (
+                {!isCollapsed && hasSubmenu && (
                   <div className="text-slate-400">
                     {isExpanded ? (
                       <ChevronDown className="w-3.5 h-3.5 text-slate-300 group-hover:text-cyan-400" />
@@ -329,7 +361,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
 
               {/* Collapsible Submenu */}
-              {!isCollapsed && item.hasSubmenu && isExpanded && item.children && (
+              {!isCollapsed && hasSubmenu && isExpanded && item.children && (
                 <div className="pl-4 pr-1 py-1 space-y-0.5 bg-[#14151F]/40 rounded-md">
                   {item.children.map((child) => {
                     const ChildIcon = child.icon;
@@ -525,47 +557,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       )}
                     </button>
                   ))}
-
-                  {onOpenOnboardingModal && (
-                    <div className="pt-1.5 mt-1 border-t border-[#2d3044]">
-                      <button
-                        onClick={() => {
-                          setShowTenantMenu(false);
-                          onOpenOnboardingModal();
-                        }}
-                        className="w-full text-left px-2 py-1.5 rounded-md bg-cyan-600/20 hover:bg-cyan-600 text-cyan-300 hover:text-white transition-colors flex items-center space-x-1.5 font-bold"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>+ Zero-Touch Onboard</span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
             </div>
-
-            {/* Quick Action Button for Scaling / Onboarding */}
-            {onOpenOnboardingModal && (
-              <button
-                onClick={onOpenOnboardingModal}
-                className="w-full py-1.5 px-2.5 rounded-md bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center justify-center space-x-1.5 shadow-sm transition-all"
-              >
-                <Zap className="w-3.5 h-3.5 text-amber-300" />
-                <span>Provision New Tenant</span>
-              </button>
-            )}
           </>
-        ) : (
-          <div className="flex justify-center">
-            <button
-              onClick={() => onSelectTab('scaling')}
-              className="p-2 rounded-md bg-[#202230] text-cyan-400 hover:bg-[#282a3d]"
-              title="Scaling Engine"
-            >
-              <Zap className="w-4 h-4 text-amber-400" />
-            </button>
-          </div>
-        )}
+        ) : null}
       </div>
     </aside>
   );

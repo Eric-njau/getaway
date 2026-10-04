@@ -35,7 +35,7 @@ export interface FirmTransfer {
   fromAccount: string;
   toAccount: string;
   amount: number;
-  type: 'IOLTA Earned Fee Drawdown' | 'Disbursement Reimbursement' | 'Escrow Stakeholder Release' | 'Inter-Account Liquidity' | 'Client Settlement Payout';
+  type: 'Trust Earned Fee Drawdown' | 'Disbursement Reimbursement' | 'Escrow Stakeholder Release' | 'Inter-Account Liquidity' | 'Client Settlement Payout';
   matterNumber?: string;
   authorizedBy: string;
   status: 'Completed' | 'Scheduled' | 'Pending Audit';
@@ -48,7 +48,7 @@ export interface FirmBankAccount {
   name: string;
   accountNumber: string;
   bankName: string;
-  type: 'Operating' | 'IOLTA Trust' | 'Escrow' | 'Cash / Vault';
+  type: 'Operating' | 'Client Trust' | 'Escrow' | 'Cash / Vault';
   balance: number;
   currency: string;
   lastReconciled: string;
@@ -172,7 +172,7 @@ export const INITIAL_DEPOSITS: FirmDeposit[] = [
     depositor: 'Apex Global Holdings Corp',
     matterNumber: '2026-CORP-0142',
     matterTitle: 'Regulatory Compliance & Statutory Advisory',
-    account: 'Citibank IOLTA Client Trust Account (#1190)',
+    account: 'Citibank Client Trust Account (#1190)',
     paymentMethod: 'Wire Transfer',
     amount: 45000,
     type: 'Trust Retainer',
@@ -202,7 +202,7 @@ export const INITIAL_DEPOSITS: FirmDeposit[] = [
     depositor: 'Lucy Waithera',
     matterNumber: '2026-CORP-0142',
     matterTitle: 'Corporate Governance Review',
-    account: 'Citibank IOLTA Client Trust Account (#1190)',
+    account: 'Citibank Client Trust Account (#1190)',
     paymentMethod: 'Wire Transfer',
     amount: 25000,
     type: 'Trust Retainer',
@@ -232,7 +232,7 @@ export const INITIAL_DEPOSITS: FirmDeposit[] = [
     depositor: 'BioGenetics Therapeutics Inc',
     matterNumber: '2026-IP-0031',
     matterTitle: 'Patent Filing & USPTO Prosecution',
-    account: 'Citibank IOLTA Client Trust Account (#1190)',
+    account: 'Citibank Client Trust Account (#1190)',
     paymentMethod: 'Wire Transfer',
     amount: 75000,
     type: 'Trust Retainer',
@@ -260,10 +260,10 @@ export const INITIAL_TRANSFERS: FirmTransfer[] = [
     id: 'trf-001',
     referenceNumber: 'TRF-2026-0301',
     date: '2026-09-18',
-    fromAccount: 'Citibank IOLTA Client Trust Account (#1190)',
+    fromAccount: 'Citibank Client Trust Account (#1190)',
     toAccount: 'JPMorgan Chase Operating Checking (#4892)',
     amount: 35000,
-    type: 'IOLTA Earned Fee Drawdown',
+    type: 'Trust Earned Fee Drawdown',
     matterNumber: '2026-CORP-0142',
     authorizedBy: 'Alexander Vano, Esq.',
     status: 'Completed',
@@ -274,7 +274,7 @@ export const INITIAL_TRANSFERS: FirmTransfer[] = [
     id: 'trf-002',
     referenceNumber: 'TRF-2026-0302',
     date: '2026-09-15',
-    fromAccount: 'Citibank IOLTA Client Trust Account (#1190)',
+    fromAccount: 'Citibank Client Trust Account (#1190)',
     toAccount: 'JPMorgan Chase Operating Checking (#4892)',
     amount: 4250,
     type: 'Disbursement Reimbursement',
@@ -329,10 +329,10 @@ export const INITIAL_BANK_ACCOUNTS: FirmBankAccount[] = [
   },
   {
     id: 'bank-002',
-    name: 'Citibank IOLTA Client Trust Account',
+    name: 'Citibank Client Trust Account',
     accountNumber: '**** 1190',
     bankName: 'Citibank Corporate Banking',
-    type: 'IOLTA Trust',
+    type: 'Client Trust',
     balance: 1240000,
     currency: 'USD',
     lastReconciled: '2026-09-21 09:15',

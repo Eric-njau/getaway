@@ -3,7 +3,7 @@ import { Tenant, User, Matter, TrustTransaction, TenantTier, DatabaseRoutingConf
 export interface ProvisioningStep {
   id: string;
   title: string;
-  category: 'Billing' | 'Edge Gateway' | 'Database Engine' | 'SSL & Domains' | 'IOLTA Trust' | 'Platform Launch';
+  category: 'Billing' | 'Edge Gateway' | 'Database Engine' | 'SSL & Domains' | 'Client Trust' | 'Platform Launch';
   status: 'waiting' | 'in_progress' | 'completed' | 'failed';
   detail: string;
   outputLog?: string;
@@ -253,7 +253,7 @@ Kernel Security Isolation: 100% Guaranteed. Zero-Leakage Invariant Passed.`,
 
     if (queryType === 'SELECT_TRUST_LEDGER') {
       return {
-        queryTitle: 'Query Segregated IOLTA Trust Ledgers (ABA Rule 1.15 Strict Isolation)',
+        queryTitle: 'Query Segregated Client Trust Ledgers (ABA Rule 1.15 Strict Isolation)',
         sql: `BEGIN;
 SET LOCAL app.current_tenant_id = '${tenantId}';
 
@@ -360,12 +360,12 @@ Execution Time: 0.210 ms`,
         outputLog: `[CLOUDFLARE_API] POST /zones/vanolaw/custom_hostnames -> 200 OK\n[ACME] TLS 1.3 certificate signed by Let's Encrypt / Cloudflare Edge CA.\n[POP_PROPAGATION] Distributed to 310 edge data centers in 1.4s.`,
       },
       {
-        id: 'step_iolta',
-        title: 'State Bar IOLTA Escrow Ledger & Trust Ledger Bootstrap',
-        category: 'IOLTA Trust',
+        id: 'step_trust',
+        title: 'State Bar Client Trust Escrow Ledger & Trust Ledger Bootstrap',
+        category: 'Client Trust',
         status: 'waiting',
-        detail: `Bootstrapping segregated IOLTA client trust escrow ledger under ${input.stateJurisdiction} regulations...`,
-        outputLog: `[IOLTA_ENGINE] Segregated Client Trust Account initialized.\n[ABA_1_15] Zero-commingling invariant active.\n[INITIAL_RETAINER] Verified initial client escrow of $${input.initialRetainer.toLocaleString()}.`,
+        detail: `Bootstrapping segregated client trust escrow ledger under ${input.stateJurisdiction} regulations...`,
+        outputLog: `[TRUST_ENGINE] Segregated Client Trust Account initialized.\n[ABA_1_15] Zero-commingling invariant active.\n[INITIAL_RETAINER] Verified initial client escrow of $${input.initialRetainer.toLocaleString()}.`,
       },
       {
         id: 'step_launch',
@@ -411,8 +411,8 @@ Execution Time: 0.210 ms`,
         barRegistrationNumber: input.barRegistrationNumber,
         stateJurisdiction: input.stateJurisdiction,
         federalTaxId: '13-8891024',
-        ioltaAccountNumber: '****-****-8812',
-        ioltaBankName: 'JPMorgan Chase IOLTA Client Trust Escrow',
+        trustAccountNumber: '****-****-8812',
+        trustBankName: 'JPMorgan Chase Client Trust Escrow',
         operatingAccountNumber: '****-****-3310',
         operatingBankName: 'Citibank Commercial Operating',
         s3VaultPrefix: `s3://vano-vault-prod/${tenantId}/`,
@@ -491,7 +491,7 @@ Execution Time: 0.210 ms`,
       date: new Date().toISOString(),
       amount: initialMatter.trustBalance,
       type: 'TRUST_DEPOSIT',
-      debitAccount: 'IOLTA_TRUST_BANK',
+      debitAccount: 'CLIENT_TRUST_BANK',
       creditAccount: 'CLIENT_TRUST_LIABILITY',
       description: 'Zero-Touch Onboarding: Initial Retainer Escrow Deposit',
       referenceNumber: `FEDWIRE-${Math.floor(100000 + Math.random() * 900000)}`,

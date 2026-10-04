@@ -159,7 +159,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
       fileType: 'txt',
       sizeBytes: 1024,
       lastModified: '2026-09-19 16:32',
-      content: `CITYCLOUD LEGAL ENTERPRISE CREDENTIALS & S3 VAULT REGISTRATION\n=======================================================\nTenant ID: ${tenant.id}\nFirm Name: ${tenant.firmName}\nS3 Vault Prefix: ${tenant.settings.s3VaultPrefix}\nKMS Key ARN: arn:aws:kms:us-east-1:199649616336:key/lawfirm-s3-vault-aes256\nIOLTA Escrow Repository: ${tenant.settings.ioltaBankName}\nAuthorized Managing Partner: ${currentUser.name}\nState Bar Licensure: ${tenant.settings.barRegistrationNumber}\n\n[Security Clearance Level: Privileged & Strictly Confidential]`,
+      content: `CITYCLOUD LEGAL ENTERPRISE CREDENTIALS & S3 VAULT REGISTRATION\n=======================================================\nTenant ID: ${tenant.id}\nFirm Name: ${tenant.firmName}\nS3 Vault Prefix: ${tenant.settings.s3VaultPrefix}\nKMS Key ARN: arn:aws:kms:us-east-1:199649616336:key/lawfirm-s3-vault-aes256\nClient Trust Escrow Repository: ${tenant.settings.trustBankName}\nAuthorized Managing Partner: ${currentUser.name}\nState Bar Licensure: ${tenant.settings.barRegistrationNumber}\n\n[Security Clearance Level: Privileged & Strictly Confidential]`,
     },
     // Subfolder contents
     {
@@ -170,7 +170,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
       fileType: 'docx',
       sizeBytes: 48500,
       lastModified: '2026-09-18 11:20',
-      content: `AIRCRAFT DRY LEASE AGREEMENT\nBetween Global Aero Lessor Corp. & Trans-Continental Airways Ltd.\nConcerning Boeing 737-800 Serial No. MSN-41029.\nJurisdiction: ${tenant.settings.stateJurisdiction}.\nEscrow Account: ${tenant.settings.ioltaBankName}.`,
+      content: `AIRCRAFT DRY LEASE AGREEMENT\nBetween Global Aero Lessor Corp. & Trans-Continental Airways Ltd.\nConcerning Boeing 737-800 Serial No. MSN-41029.\nJurisdiction: ${tenant.settings.stateJurisdiction}.\nEscrow Account: ${tenant.settings.trustBankName}.`,
     },
     {
       id: 'file_minara_deed',
@@ -190,7 +190,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
       fileType: 'docx',
       sizeBytes: 24800,
       lastModified: '2026-09-16 09:40',
-      content: `COMPREHENSIVE SETTLEMENT AND IOLTA MUTUAL RELEASE AGREEMENT\nRodol Homes Limited v. Urban Development Authority.\nTotal Escrow Sum: $750,000 held under Rule 1.15 compliance.`,
+      content: `COMPREHENSIVE SETTLEMENT AND CLIENT TRUST MUTUAL RELEASE AGREEMENT\nRodol Homes Limited v. Urban Development Authority.\nTotal Escrow Sum: $750,000 held under Rule 1.15 compliance.`,
     }
   ]);
 

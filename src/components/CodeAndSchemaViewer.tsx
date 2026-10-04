@@ -16,7 +16,7 @@ import {
 import { POSTGRES_RLS_SCHEMA_SQL, NEXTJS_MIDDLEWARE_TS, DATABASE_RLS_HELPER_TS } from '../data/codeArtifacts';
 
 export const CodeAndSchemaViewer: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'sql' | 'middleware' | 'db_helper' | 'iolta_engine'>('sql');
+  const [activeTab, setActiveTab] = useState<'sql' | 'middleware' | 'db_helper' | 'trust_engine'>('sql');
   const [copied, setCopied] = useState(false);
 
   const getActiveCode = () => {
@@ -27,13 +27,13 @@ export const CodeAndSchemaViewer: React.FC = () => {
         return NEXTJS_MIDDLEWARE_TS;
       case 'db_helper':
         return DATABASE_RLS_HELPER_TS;
-      case 'iolta_engine':
-        return `// VANO-LAW IOLTA Trust Accounting Invariant Engine (Production TypeScript)
+      case 'trust_engine':
+        return `// VANO-LAW Client Trust Accounting Invariant Engine (Production TypeScript)
 // Strict ABA Model Rule 1.15 Zero-Commingling Enforcement
 
-export class IOLTAEngine {
+export class TrustEngine {
   /**
-   * Validates if a proposed disbursement violates IOLTA zero-commingling or overdraw rules.
+   * Validates if a proposed disbursement violates client trust zero-commingling or overdraw rules.
    */
   public static validateDisbursement(
     matter: Matter,
@@ -47,7 +47,7 @@ export class IOLTAEngine {
     if (matter.trustBalance < amount) {
       return {
         valid: false,
-        error: \`IOLTA OVERDRAW BREACH PREVENTED: Matter #\${matter.matterNumber} has available client trust escrow of \$\${matter.trustBalance}, which is insufficient for a disbursement of \$\${amount}. Commingling or borrowing against other clients' balances is strictly prohibited under Rule 1.15.\`,
+        error: \`CLIENT TRUST OVERDRAW BREACH PREVENTED: Matter #\${matter.matterNumber} has available client trust escrow of \$\${matter.trustBalance}, which is insufficient for a disbursement of \$\${amount}. Commingling or borrowing against other clients' balances is strictly prohibited under Rule 1.15.\`,
       };
     }
 
@@ -65,8 +65,8 @@ export class IOLTAEngine {
     authorizedBy: string
   ): { transaction: TrustTransaction; newTrustBalance: number; newOperatingBalance: number } {
     // Enforces debit/credit balanced journal entries
-    // TRUST_DEPOSIT: Debit IOLTA_TRUST_BANK, Credit CLIENT_TRUST_LIABILITY
-    // EARNED_FEE_DISBURSEMENT: Debit OPERATING_CASH_BANK, Credit IOLTA_TRUST_BANK
+    // TRUST_DEPOSIT: Debit CLIENT_TRUST_BANK, Credit CLIENT_TRUST_LIABILITY
+    // EARNED_FEE_DISBURSEMENT: Debit OPERATING_CASH_BANK, Credit CLIENT_TRUST_BANK
   }
 }`;
     }
@@ -85,7 +85,7 @@ export class IOLTAEngine {
       sql: 'vano_law_schema_rls.sql',
       middleware: 'middleware.ts',
       db_helper: 'db_rls_helper.ts',
-      iolta_engine: 'ioltaEngine.ts',
+      trust_engine: 'trustEngine.ts',
     };
     const blob = new Blob([activeCode], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -110,7 +110,7 @@ export class IOLTAEngine {
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-2xl">
             Inspect the complete production-grade source artifacts engineered specifically for 
-            multi-tenant isolation, automated subdomain routing, and IOLTA fiduciary compliance.
+            multi-tenant isolation, automated subdomain routing, and client trust fiduciary compliance.
           </p>
         </div>
 
@@ -171,15 +171,15 @@ export class IOLTAEngine {
         </button>
 
         <button
-          onClick={() => setActiveTab('iolta_engine')}
+          onClick={() => setActiveTab('trust_engine')}
           className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all ${
-            activeTab === 'iolta_engine'
+            activeTab === 'trust_engine'
               ? 'bg-slate-800 text-amber-400 shadow border border-amber-500/30'
               : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           <FileCode className="w-4 h-4" />
-          <span>4. IOLTA Double-Entry Engine</span>
+          <span>4. Client Trust Double-Entry Engine</span>
         </button>
       </div>
 
@@ -194,7 +194,7 @@ export class IOLTAEngine {
               {activeTab === 'sql' && 'migrations/001_vano_law_multitenant_rls.sql'}
               {activeTab === 'middleware' && 'middleware.ts'}
               {activeTab === 'db_helper' && 'src/lib/db.ts'}
-              {activeTab === 'iolta_engine' && 'src/services/ioltaEngine.ts'}
+              {activeTab === 'trust_engine' && 'src/services/trustEngine.ts'}
             </span>
           </div>
 

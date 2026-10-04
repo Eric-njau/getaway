@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tenant, Matter, TrustTransaction, User as AppUser } from '../../types';
-import { IOLTATrustAccounting } from '../IOLTATrustAccounting';
+import { ClientTrustAccounting } from '../ClientTrustAccounting';
 
 interface TrustAccountsViewProps {
   tenant: Tenant;
@@ -17,5 +17,5 @@ interface TrustAccountsViewProps {
 }
 
 export const TrustAccountsView: React.FC<TrustAccountsViewProps> = (props) => {
-  return <IOLTATrustAccounting {...props} />;
+  return <ClientTrustAccounting {...props} />;
 };

@@ -228,7 +228,7 @@ export const INITIAL_TASKS_DATA: TaskHubItem[] = [
     id: 'task-14',
     name: 'Deposit Security for Costs in Escrow',
     category: 'Finance',
-    tags: ['IOLTA'],
+    tags: ['Client Trust'],
     dueDate: '10.28.2026',
     status: 'Not Started',
     isOverdue: false,
@@ -236,7 +236,7 @@ export const INITIAL_TASKS_DATA: TaskHubItem[] = [
     progress: 0,
     matterName: 'Naivasha Basin Geothermal Concession',
     matterDocket: 'ARB/KEN/011/2025',
-    description: 'Wire Ksh 350,000 tribunal security for costs from IOLTA Trust Account.',
+    description: 'Wire Ksh 350,000 tribunal security for costs from Client Trust Account.',
     timeSpentMinutes: 0
   },
   {

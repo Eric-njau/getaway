@@ -4,8 +4,8 @@ export const MOCK_SMART_DOC_FILES: SmartDocFile[] = [
   {
     id: 'file_ret_lucy_01',
     tenantId: 'ten_vano_law',
-    title: 'Executed Client Retainer & IOLTA Trust Deposit Agreement',
-    fileName: '2025-FAM-0205_Executed_Retainer_IOLTA.docx',
+    title: 'Executed Client Retainer & Client Trust Deposit Agreement',
+    fileName: '2025-FAM-0205_Executed_Retainer_Trust.docx',
     matterId: 'mat_lucy_james',
     matterNumber: '2025-FAM-0205',
     clientName: 'Lucy Wanjiku',
@@ -18,17 +18,17 @@ export const MOCK_SMART_DOC_FILES: SmartDocFile[] = [
     accessLevel: 'Privileged',
     s3Key: 'ten_vano_law/vault/retainers/2025-FAM-0205_Retainer_v1.1.docx',
     sha256Hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
-    tags: ['IOLTA', 'Rule 1.15', 'Custody', 'Executed'],
+    tags: ['Client Trust', 'Rule 1.15', 'Custody', 'Executed'],
     isStarred: true,
-    content: `LEGAL SERVICES ENGAGEMENT & IOLTA ESCROW AGREEMENT
+    content: `LEGAL SERVICES ENGAGEMENT & CLIENT TRUST ESCROW AGREEMENT
 
 THIS AGREEMENT is made between VANO-LAW LLP ("Counsel") and Lucy Wanjiku ("Client") regarding legal matter #2025-FAM-0205 (Lucy vs James Custody).
 
 1. SCOPE OF REPRESENTATION:
 Counsel agrees to provide legal representation, litigation advocacy, and advisory services concerning child custody, maintenance, and visitation rights in the High Court of Kenya at Nairobi.
 
-2. IOLTA TRUST ACCOUNTING & INITIAL RETAINER:
-Client deposited an initial unearned retainer of KES 450,000 into Counsel's designated IOLTA Client Escrow Account (held at Stanbic Bank Kenya, Account #9102-3918-01).
+2. CLIENT TRUST ACCOUNTING & INITIAL RETAINER:
+Client deposited an initial unearned retainer of KES 450,000 into Counsel's designated Client Trust Escrow Account (held at Stanbic Bank Kenya, Account #9102-3918-01).
 Pursuant to State Bar & Law Society Rules:
 (a) All retainer funds remain client property until earned by billable legal services.
 (b) Counsel bills in standard 6-minute increments (0.10 hr).
@@ -236,23 +236,23 @@ Pursuant to ABA Model Rules 1.7, 1.9, and 1.10 and Law Society Regulations:
 export const SMART_DOC_TEMPLATES: DocumentTemplate[] = [
   {
     id: 'tmpl_retainer',
-    name: 'Comprehensive Retainer Agreement & IOLTA Escrow Terms',
+    name: 'Comprehensive Retainer Agreement & Client Trust Escrow Terms',
     category: 'Engagement',
     description: 'Mandatory client engagement agreement with Rule 1.15 zero-commingling trust escrow clauses, six-minute billing increments, and fee arbitration provisions.',
-    placeholders: ['FIRM_NAME', 'CLIENT_NAME', 'MATTER_NUMBER', 'RETAINER_AMOUNT', 'BAR_REGISTRATION', 'JURISDICTION', 'IOLTA_BANK', 'PARTNER_NAME', 'EXECUTION_DATE'],
+    placeholders: ['FIRM_NAME', 'CLIENT_NAME', 'MATTER_NUMBER', 'RETAINER_AMOUNT', 'BAR_REGISTRATION', 'JURISDICTION', 'TRUST_BANK', 'PARTNER_NAME', 'EXECUTION_DATE'],
     complexity: 'Comprehensive',
     estMinutes: 8,
-    tags: ['IOLTA', 'Rule 1.15', 'Client Intake', 'Escrow'],
+    tags: ['Client Trust', 'Rule 1.15', 'Client Intake', 'Escrow'],
     lastUpdated: '2026-09-17',
-    sampleContent: `LEGAL SERVICES ENGAGEMENT & IOLTA ESCROW AGREEMENT
+    sampleContent: `LEGAL SERVICES ENGAGEMENT & CLIENT TRUST ESCROW AGREEMENT
 
 THIS AGREEMENT is entered into on {{EXECUTION_DATE}} by and between {{FIRM_NAME}} ("Counsel"), duly registered under {{BAR_REGISTRATION}} in {{JURISDICTION}}, and {{CLIENT_NAME}} ("Client") regarding legal matter #{{MATTER_NUMBER}}.
 
 1. SCOPE OF ENGAGEMENT:
 Counsel agrees to provide professional legal counsel, representation, advocacy, and strategic advisory services concerning Matter #{{MATTER_NUMBER}}.
 
-2. IOLTA TRUST ACCOUNTING & INITIAL RETAINER DEPOSIT:
-Client agrees to deposit an initial unearned escrow retainer of \${{RETAINER_AMOUNT}} into Counsel's designated IOLTA Client Escrow Account at {{IOLTA_BANK}}.
+2. CLIENT TRUST ACCOUNTING & INITIAL RETAINER DEPOSIT:
+Client agrees to deposit an initial unearned escrow retainer of \${{RETAINER_AMOUNT}} into Counsel's designated Client Trust Escrow Account at {{TRUST_BANK}}.
 Pursuant to State Bar Professional Conduct Rule 1.15:
 (a) Unearned Retainer Protection: All escrow funds remain Client property until earned through legitimate billable services.
 (b) Zero-Commingling Mandate: No operational, administrative, or personal firm funds shall ever be commingled with Client trust balances.
@@ -479,7 +479,7 @@ export const DEFAULT_AI_PROMPTS = [
     prompt: 'Analyze this document for high-risk legal exposures: unreciprocal indemnities, vague termination clauses, uncapped damages, and jurisdictional traps.',
   },
   {
-    label: 'IOLTA & Rule 1.15 Compliance',
+    label: 'Client Trust & Rule 1.15 Compliance',
     icon: 'Scale',
     category: 'compliance',
     prompt: 'Check whether this document strictly conforms to ABA Model Rule 1.15 and state bar standards on zero-commingling, retainer accounting, and refundability.',

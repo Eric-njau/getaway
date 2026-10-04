@@ -87,7 +87,7 @@ export const InvoicesTable: React.FC<InvoicesTableProps> = ({
     setSendRecipientEmail(`accounts@${sanitizedClient || 'client'}.com`);
     setSendSubject(`[VANO-LAW LLP] Formal Legal Fee Invoice - ${sale.invoiceNumber} (${sale.matterTitle})`);
     setSendMessage(
-      `Dear ${sale.clientName},\n\nPlease find attached the official professional fee invoice (${sale.invoiceNumber}) in respect of "${sale.matterTitle}".\n\nTotal Invoiced: ${currencyMode} ${sale.totalAmount.toLocaleString()}\nOutstanding Balance Due: ${currencyMode} ${sale.balanceDue.toLocaleString()}\nSettlement Due Date: ${sale.dueDate}\n\nRemittance can be made directly via bank wire transfer or our Law Society IOLTA trust account referencing invoice ${sale.invoiceNumber}.\n\nKind regards,\n${sale.responsibleAttorney || 'Alexander Vano, Adv.'}\nVANO-LAW LLP Advocates`
+      `Dear ${sale.clientName},\n\nPlease find attached the official professional fee invoice (${sale.invoiceNumber}) in respect of "${sale.matterTitle}".\n\nTotal Invoiced: ${currencyMode} ${sale.totalAmount.toLocaleString()}\nOutstanding Balance Due: ${currencyMode} ${sale.balanceDue.toLocaleString()}\nSettlement Due Date: ${sale.dueDate}\n\nRemittance can be made directly via bank wire transfer or our Law Society Client Trust account referencing invoice ${sale.invoiceNumber}.\n\nKind regards,\n${sale.responsibleAttorney || 'Alexander Vano, Adv.'}\nVANO-LAW LLP Advocates`
     );
   };
 

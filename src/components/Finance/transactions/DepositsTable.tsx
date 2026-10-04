@@ -323,7 +323,7 @@ export const DepositsTable: React.FC<DepositsTableProps> = ({
       prefix: '',
       name: 'Invoice payment trans id# 624109',
       date: '09.18.2024',
-      account: 'IOLTA Trust Bank',
+      account: 'Client Trust Bank',
       paidBy: 'Hassan & Partners LLC',
       tags: 'Escrow Reserve',
       amount: 2500000.0,
@@ -334,8 +334,8 @@ export const DepositsTable: React.FC<DepositsTableProps> = ({
       messageCode: 'FEDWIRE-624109-NY',
       timeUpdated: '15:37:11',
       isCodeLocked: true,
-      referenceNumber: 'WIRE-IOLTA-624109',
-      notes: 'Commercial acquisition stakeholder escrow reserve held in statutory IOLTA trust.',
+      referenceNumber: 'WIRE-TRUST-624109',
+      notes: 'Commercial acquisition stakeholder escrow reserve held in statutory client trust.',
       paymentMethod: 'Fedwire / MT103',
       status: 'Verified',
     },
@@ -1535,7 +1535,7 @@ export const DepositsTable: React.FC<DepositsTableProps> = ({
                     <option value="Main account">Main account</option>
                     <option value="ABSA">ABSA</option>
                     <option value="Gulf African Bank">Gulf African Bank</option>
-                    <option value="IOLTA Trust Bank">IOLTA Trust Bank</option>
+                    <option value="Client Trust Bank">Client Trust Bank</option>
                     <option value="Equity Bank Operating">Equity Bank Operating</option>
                   </select>
                 </div>
@@ -1883,7 +1883,7 @@ export const DepositsTable: React.FC<DepositsTableProps> = ({
                     <option value="Main account">Main account</option>
                     <option value="ABSA">ABSA</option>
                     <option value="Gulf African Bank">Gulf African Bank</option>
-                    <option value="IOLTA Trust Bank">IOLTA Trust Bank</option>
+                    <option value="Client Trust Bank">Client Trust Bank</option>
                   </select>
                 </div>
               </div>

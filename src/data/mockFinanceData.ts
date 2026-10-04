@@ -185,7 +185,7 @@ export const MOCK_FINANCE_TRANSACTIONS: FinanceGeneralTransaction[] = [
     date: '2026-09-18T14:30:00Z',
     referenceNumber: 'WIRE-IN-98124',
     type: 'TRUST_DEPOSIT',
-    account: 'IOLTA Trust Bank',
+    account: 'Client Trust Bank',
     clientName: 'Quantum AI Systems Corp',
     matterNumber: '2026-MA-8810',
     description: 'Supplemental Escrow Deposit for HSR Antitrust Filing Compliance',
@@ -199,7 +199,7 @@ export const MOCK_FINANCE_TRANSACTIONS: FinanceGeneralTransaction[] = [
     id: 'tx_gen_002',
     tenantId: 'ten_vano_law',
     date: '2026-09-16T11:15:00Z',
-    referenceNumber: 'IOLTA-XFER-0916',
+    referenceNumber: 'TRUST-XFER-0916',
     type: 'RETAINER_DRAWDOWN',
     account: 'Operating Cash Bank',
     clientName: 'Apex Health Holdings, Inc.',
@@ -247,7 +247,7 @@ export const MOCK_FINANCE_TRANSACTIONS: FinanceGeneralTransaction[] = [
     date: '2026-09-10T10:00:00Z',
     referenceNumber: 'WIRE-SETTLE-881',
     type: 'TRUST_DISBURSEMENT',
-    account: 'IOLTA Trust Bank',
+    account: 'Client Trust Bank',
     clientName: 'Starlight Media Holdings',
     matterNumber: '2026-IP-7721',
     description: 'Partial Settlement Fund Payout to Joint Licensing Escrow',
@@ -288,12 +288,12 @@ export const MOCK_CHART_OF_ACCOUNTS: ChartOfAccountItem[] = [
   },
   {
     code: '1020',
-    name: 'Client IOLTA Trust Bank - Segregated Escrow',
+    name: 'Client Trust Bank - Segregated Escrow',
     type: 'Asset',
     debit: 950000,
     credit: 215000,
     balance: 735000,
-    description: 'State Bar compliant segregated IOLTA account. Zero firm funds commingled.',
+    description: 'State Bar compliant segregated client trust account. Zero firm funds commingled.',
   },
   {
     code: '1030',
@@ -326,7 +326,7 @@ export const MOCK_CHART_OF_ACCOUNTS: ChartOfAccountItem[] = [
   // Liabilities (2000 - 2999)
   {
     code: '2010',
-    name: 'Client Trust Funds Liability (IOLTA Offset)',
+    name: 'Client Trust Funds Liability',
     type: 'Liability',
     debit: 215000,
     credit: 950000,
@@ -446,7 +446,7 @@ export const MOCK_JOURNAL_ENTRIES: JournalEntry[] = [
     tenantId: 'ten_vano_law',
     date: '2026-09-18',
     referenceNumber: 'JE-2026-0918',
-    narration: 'Drawdown of earned fees from IOLTA Trust Bank to Operating Cash per cleared invoice INV-2026-0881',
+    narration: 'Drawdown of earned fees from Client Trust Bank to Operating Cash per cleared invoice INV-2026-0881',
     postedBy: 'Alexander Vano, Esq.',
     lines: [
       {
@@ -457,7 +457,7 @@ export const MOCK_JOURNAL_ENTRIES: JournalEntry[] = [
       },
       {
         accountCode: '1020',
-        accountName: 'Client IOLTA Trust Bank',
+        accountName: 'Client Trust Bank',
         debit: 0,
         credit: 45000,
       },
@@ -485,7 +485,7 @@ export const MOCK_JOURNAL_ENTRIES: JournalEntry[] = [
     lines: [
       {
         accountCode: '1020',
-        accountName: 'Client IOLTA Trust Bank',
+        accountName: 'Client Trust Bank',
         debit: 150000,
         credit: 0,
       },
@@ -1097,7 +1097,7 @@ export const MOCK_FINANCE_RECURRING: FinanceRecurringInvoice[] = [
     completedCycles: 7,
     status: 'Active',
     autoSendEmail: true,
-    paymentMethod: 'IOLTA Trust Drawdown',
+    paymentMethod: 'Client Trust Drawdown',
     responsibleAttorney: 'Alexander Vano, Esq.',
     notes: 'Auto-draws from replenished retainer escrow balance.',
   },
@@ -1241,12 +1241,12 @@ export const MOCK_FINANCE_PAYMENTS_RECEIVED: FinancePaymentReceived[] = [
     matterTitle: 'Cross-Border Series C Acquisition & HSR Filing',
     paymentDate: '2026-09-08',
     amount: 150000,
-    paymentMethod: 'IOLTA Trust Drawdown',
-    referenceNumber: 'IOLTA-TR-2026-044',
+    paymentMethod: 'Client Trust Drawdown',
+    referenceNumber: 'TRUST-TR-2026-044',
     status: 'Reconciled',
     depositedToAccount: 'Operating Cash Bank (JPMorgan)',
     recordedBy: 'Alexander Vano, Esq.',
-    notes: 'Transferred from IOLTA Trust upon client written sign-off.',
+    notes: 'Transferred from Client Trust upon client written sign-off.',
   },
   {
     id: 'pay_003',

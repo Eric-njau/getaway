@@ -239,12 +239,12 @@ NEXT ADJOURNMENT DATE:
 October 12, 2026 at 09:30 AM for mention to confirm compliance.`,
       },
       {
-        fileName: '2025-FAM-0205_Executed_Retainer_IOLTA.docx',
-        title: 'Client Retainer Agreement (Lucy Wanjiku - IOLTA Verified)',
+        fileName: '2025-FAM-0205_Executed_Retainer_Trust.docx',
+        title: 'Client Retainer Agreement (Lucy Wanjiku - Trust Verified)',
         lastSaved: '2026-09-17 16:20',
         author: 'Alexander Vano, Esq.',
         size: '48.2 KB',
-        content: `LEGAL SERVICES ENGAGEMENT & IOLTA ESCROW AGREEMENT
+        content: `LEGAL SERVICES ENGAGEMENT & CLIENT TRUST ESCROW AGREEMENT
 Matter: #2025-FAM-0205 (Lucy vs James Custody)
 Escrow Account: Stanbic Bank Kenya (Account #9102-3918-01)
 Initial Retainer Sum: KES 450,000`,

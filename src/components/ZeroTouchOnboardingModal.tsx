@@ -145,7 +145,7 @@ export const ZeroTouchOnboardingModal: React.FC<ZeroTouchOnboardingModalProps> =
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-0.5">
-                Zero-developer intervention: Provision pooled/dedicated PostgreSQL, edge SSL, and IOLTA escrow in seconds.
+                Zero-developer intervention: Provision pooled/dedicated PostgreSQL, edge SSL, and client trust escrow in seconds.
               </p>
             </div>
           </div>
@@ -479,7 +479,7 @@ export const ZeroTouchOnboardingModal: React.FC<ZeroTouchOnboardingModalProps> =
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Initial IOLTA Escrow Deposit ($ USD)
+                    Initial Client Trust Escrow Deposit ($ USD)
                   </label>
                   <input
                     type="number"
@@ -627,7 +627,7 @@ export const ZeroTouchOnboardingModal: React.FC<ZeroTouchOnboardingModalProps> =
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-medium">IOLTA Trust Escrow Balance:</span>
+                  <span className="text-slate-500 font-medium">Client Trust Escrow Balance:</span>
                   <span className="font-mono font-bold text-emerald-700">
                     ${provisionedResult.initialMatter.trustBalance.toLocaleString()} USD
                   </span>

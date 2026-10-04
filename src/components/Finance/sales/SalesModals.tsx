@@ -842,7 +842,7 @@ export const RecordPaymentModal: React.FC<{
                 className="w-full p-2.5 rounded-xl bg-slate-50 text-slate-900 border border-slate-200 focus:bg-white focus:outline-none focus:border-cyan-600 focus:ring-2 focus:ring-cyan-500/20 font-medium"
               >
                 <option value="Wire Transfer">Wire Transfer</option>
-                <option value="IOLTA Trust Drawdown">IOLTA Trust Drawdown</option>
+                <option value="Client Trust Drawdown">Client Trust Drawdown</option>
                 <option value="ACH Direct Debit">ACH Direct Debit</option>
                 <option value="Credit Card">Credit Card</option>
                 <option value="Cheque">Cheque</option>
@@ -1140,7 +1140,7 @@ export const DocumentPreviewModal: React.FC<{
               </div>
               <div className="flex items-center space-x-2 text-[11px] text-emerald-700 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Funds received and validated under State Bar IOLTA / Operating accounting guidelines.</span>
+                <span>Funds received and validated under State Bar Client Trust / Operating accounting guidelines.</span>
               </div>
             </div>
           )}

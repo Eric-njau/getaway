@@ -255,7 +255,7 @@ export const MatterManagement: React.FC<MatterManagementProps> = ({
             {/* Financial Balances Breakdown */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-200/80">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">IOLTA Trust Escrow</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Client Trust Escrow</div>
                 <div className="text-lg font-bold text-emerald-700 font-mono mt-0.5">
                   ${activeMatter.trustBalance.toLocaleString()}
                 </div>
