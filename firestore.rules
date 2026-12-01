@@ -1,0 +1,707 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default Deny Everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Connectivity Health Probe (single doc get only, no list, no write)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // 3. Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasVerifiedEmail() {
+      return isAuthenticated() &&
+        ('email' in request.auth.token) &&
+        request.auth.token.email is string &&
+        request.auth.token.email_verified == true;
+    }
+
+    function callerEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function isPlatformOwner() {
+      return hasVerifiedEmail() && callerEmailLower() == 'ericw9836@gmail.com';
+    }
+
+    function isAdmin() {
+      return isPlatformOwner() || (
+        isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string &&
+        id.size() >= 3 &&
+        id.size() <= 80 &&
+        id.matches('^[a-zA-Z0-9_-]{3,80}$');
+    }
+
+    function isValidTenantId(tenantId) {
+      return tenantId is string &&
+        tenantId.size() >= 3 &&
+        tenantId.size() <= 64 &&
+        tenantId.matches('^[a-zA-Z0-9_-]{3,64}$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string &&
+        slug.size() >= 2 &&
+        slug.size() <= 64 &&
+        slug.matches('^[a-z0-9-]{2,64}$');
+    }
+
+    function isValidEmailId(emailId) {
+      return emailId is string &&
+        emailId.size() >= 3 &&
+        emailId.size() <= 254 &&
+        emailId == emailId.lower() &&
+        emailId.matches('^[^@\\s/]+@[^@\\s/]+\\.[^@\\s/]+$');
+    }
+
+    function isValidRole(role) {
+      return role in ['Partner', 'Associate', 'Paralegal', 'Billing Admin', 'Client', 'Admin'];
+    }
+
+    function hasActiveClientPass() {
+      return hasVerifiedEmail() &&
+        exists(/databases/$(database)/documents/authorizedClients/$(callerEmailLower())) &&
+        get(/databases/$(database)/documents/authorizedClients/$(callerEmailLower())).data.status == 'active' &&
+        get(/databases/$(database)/documents/authorizedClients/$(callerEmailLower())).data.subscriptionStatus in ['paid', 'trial'];
+    }
+
+    function authorizedClientDoc() {
+      return get(/databases/$(database)/documents/authorizedClients/$(callerEmailLower())).data;
+    }
+
+    function isTenantActive(tenantId) {
+      return exists(/databases/$(database)/documents/tenants/$(tenantId)) &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)).data.status == 'active';
+    }
+
+    function isTenantMember(tenantId) {
+      return isAdmin() || (
+        hasActiveClientPass() &&
+        isTenantActive(tenantId) &&
+        (
+          (
+            exists(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.isActive == true
+          ) ||
+          get(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerUid == request.auth.uid ||
+          request.auth.uid in get(/databases/$(database)/documents/tenants/$(tenantId)).data.memberUids
+        )
+      );
+    }
+
+    function isTenantOwner(tenantId) {
+      return isAdmin() || (
+        hasActiveClientPass() &&
+        isTenantActive(tenantId) &&
+        (
+          get(/databases/$(database)/documents/tenants/$(tenantId)).data.ownerUid == request.auth.uid ||
+          (
+            exists(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)) &&
+            get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.isActive == true &&
+            get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.role == 'Admin'
+          )
+        )
+      );
+    }
+
+    function isFirmStaff(tenantId) {
+      return isAdmin() || isTenantOwner(tenantId) || (
+        hasActiveClientPass() &&
+        isTenantActive(tenantId) &&
+        exists(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.isActive == true &&
+        get(/databases/$(database)/documents/tenants/$(tenantId)/members/$(request.auth.uid)).data.role in ['Partner', 'Associate', 'Paralegal', 'Billing Admin', 'Admin']
+      );
+    }
+
+    function isScopedClientRecord(data) {
+      return (
+        ('ownerUid' in data && data.ownerUid == request.auth.uid) ||
+        ('clientEmail' in data && hasVerifiedEmail() && data.clientEmail == callerEmailLower())
+      );
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'role', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.role == 'super_admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAuthorizedClient(data) {
+      return data.keys().hasAll(['email', 'displayName', 'firmName', 'assignedTenantId', 'assignedPortalSlug', 'role', 'subscriptionStatus', 'status', 'invitedByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'firmName', 'assignedTenantId', 'assignedPortalSlug', 'role', 'subscriptionStatus', 'status', 'allowedProviders', 'invitedByUid', 'notes', 'createdAt', 'updatedAt']) &&
+        isValidEmailId(data.email) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.firmName is string && data.firmName.size() >= 2 && data.firmName.size() <= 140 &&
+        isValidTenantId(data.assignedTenantId) &&
+        isValidSlug(data.assignedPortalSlug) &&
+        isValidRole(data.role) &&
+        data.subscriptionStatus in ['paid', 'trial', 'past_due', 'suspended'] &&
+        data.status in ['active', 'revoked'] &&
+        (!('allowedProviders' in data) || (
+          data.allowedProviders is list &&
+          data.allowedProviders.size() >= 1 &&
+          data.allowedProviders.size() <= 3 &&
+          data.allowedProviders[0] in ['google', 'apple', 'email']
+        )) &&
+        data.invitedByUid is string && data.invitedByUid.size() >= 1 && data.invitedByUid.size() <= 128 &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 300)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPortalDirectoryEntry(data) {
+      return data.keys().hasAll(['slug', 'tenantId', 'firmName', 'primaryColor', 'secondaryColor', 'accentColor', 'status', 'updatedAt']) &&
+        data.keys().hasOnly(['slug', 'tenantId', 'firmName', 'primaryColor', 'secondaryColor', 'accentColor', 'customDomain', 'allowedProviders', 'status', 'updatedAt']) &&
+        isValidSlug(data.slug) &&
+        isValidTenantId(data.tenantId) &&
+        data.firmName is string && data.firmName.size() >= 2 && data.firmName.size() <= 140 &&
+        data.primaryColor is string && data.primaryColor.size() >= 4 && data.primaryColor.size() <= 24 &&
+        data.secondaryColor is string && data.secondaryColor.size() >= 4 && data.secondaryColor.size() <= 24 &&
+        data.accentColor is string && data.accentColor.size() >= 4 && data.accentColor.size() <= 24 &&
+        (!('customDomain' in data) || (data.customDomain is string && data.customDomain.size() <= 160)) &&
+        (!('allowedProviders' in data) || (
+          data.allowedProviders is list &&
+          data.allowedProviders.size() >= 1 &&
+          data.allowedProviders.size() <= 3 &&
+          data.allowedProviders[0] in ['google', 'apple', 'email']
+        )) &&
+        data.status in ['active', 'provisioning', 'suspended'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'tenantId', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'tenantId', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isValidTenantId(data.tenantId) &&
+        isValidRole(data.role) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTenant(data) {
+      return data.keys().hasAll(['id', 'firmName', 'slug', 'status', 'ownerUid', 'memberUids', 'branding', 'settings', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'firmName', 'slug', 'customDomain', 'status', 'tier', 'ownerUid', 'memberUids', 'branding', 'settings', 'createdAt', 'updatedAt']) &&
+        isValidTenantId(data.id) &&
+        data.firmName is string && data.firmName.size() >= 2 && data.firmName.size() <= 140 &&
+        isValidSlug(data.slug) &&
+        (!('customDomain' in data) || (data.customDomain is string && data.customDomain.size() <= 160)) &&
+        data.status in ['active', 'provisioning', 'suspended'] &&
+        (!('tier' in data) || data.tier in ['starter', 'professional', 'enterprise']) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 200 &&
+        data.memberUids[0] is string &&
+        data.branding is map &&
+        data.settings is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTenantMember(data) {
+      return data.keys().hasAll(['uid', 'tenantId', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'tenantId', 'displayName', 'role', 'isActive', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        isValidTenantId(data.tenantId) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        isValidRole(data.role) &&
+        data.isActive is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMatter(data) {
+      return data.keys().hasAll(['id', 'tenantId', 'ownerUid', 'matterNumber', 'title', 'practiceArea', 'clientId', 'clientName', 'status', 'conflictStatus', 'openedDate', 'trustBalance', 'operatingBalance', 'unbilledWIP', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'tenantId', 'ownerUid', 'matterNumber', 'lrNumber', 'acreage', 'surveyPlanUrl', 'auditState', 'clientIdNumber', 'clientPhone', 'title', 'practiceArea', 'clientId', 'clientName', 'clientEmail', 'status', 'assignedCounsel', 'parties', 'courtMilestones', 'conflictStatus', 'conflictClearedBy', 'conflictClearedAt', 'openedDate', 'customFields', 'trustBalance', 'operatingBalance', 'unbilledWIP', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidTenantId(data.tenantId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.matterNumber is string && data.matterNumber.size() >= 2 && data.matterNumber.size() <= 64 &&
+        (!('lrNumber' in data) || (data.lrNumber is string && data.lrNumber.size() <= 64)) &&
+        (!('acreage' in data) || (data.acreage is string && data.acreage.size() <= 64)) &&
+        (!('surveyPlanUrl' in data) || (data.surveyPlanUrl is string && data.surveyPlanUrl.size() <= 500)) &&
+        (!('auditState' in data) || data.auditState in ['EDITED', 'APPROVED', 'PENDING', 'FLAGGED']) &&
+        (!('clientIdNumber' in data) || (data.clientIdNumber is string && data.clientIdNumber.size() <= 80)) &&
+        (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 40)) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.practiceArea is string && data.practiceArea.size() >= 2 && data.practiceArea.size() <= 120 &&
+        data.clientId is string && data.clientId.size() >= 1 && data.clientId.size() <= 80 &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 160 &&
+        (!('clientEmail' in data) || isValidEmailId(data.clientEmail)) &&
+        data.status in ['Active', 'Pending Conflict Clearance', 'Closed', 'Settled'] &&
+        (!('assignedCounsel' in data) || (data.assignedCounsel is list && data.assignedCounsel.size() <= 50)) &&
+        (!('parties' in data) || (data.parties is list && data.parties.size() <= 50)) &&
+        (!('courtMilestones' in data) || (data.courtMilestones is list && data.courtMilestones.size() <= 100)) &&
+        data.conflictStatus in ['Cleared', 'Pending Review', 'Flagged Conflict'] &&
+        (!('conflictClearedBy' in data) || (data.conflictClearedBy is string && data.conflictClearedBy.size() <= 160)) &&
+        (!('conflictClearedAt' in data) || (data.conflictClearedAt is string && data.conflictClearedAt.size() <= 64)) &&
+        data.openedDate is string && data.openedDate.size() <= 40 &&
+        (!('customFields' in data) || data.customFields is map) &&
+        data.trustBalance is number && data.trustBalance >= 0 &&
+        data.operatingBalance is number && data.operatingBalance >= 0 &&
+        data.unbilledWIP is number && data.unbilledWIP >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTrustTransaction(data) {
+      return data.keys().hasAll(['id', 'tenantId', 'ownerUid', 'matterId', 'matterNumber', 'clientName', 'date', 'amount', 'type', 'debitAccount', 'creditAccount', 'description', 'referenceNumber', 'authorizedBy', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'tenantId', 'ownerUid', 'matterId', 'matterNumber', 'clientName', 'clientEmail', 'date', 'amount', 'type', 'debitAccount', 'creditAccount', 'description', 'referenceNumber', 'authorizedBy', 'invoiceId', 'createdAt']) &&
+        isValidId(data.id) &&
+        isValidTenantId(data.tenantId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.matterId is string && data.matterId.size() >= 1 && data.matterId.size() <= 80 &&
+        data.matterNumber is string && data.matterNumber.size() >= 1 && data.matterNumber.size() <= 64 &&
+        data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 160 &&
+        (!('clientEmail' in data) || isValidEmailId(data.clientEmail)) &&
+        data.date is string && data.date.size() <= 40 &&
+        data.amount is number && data.amount >= 0 &&
+        data.type in ['TRUST_DEPOSIT', 'EARNED_FEE_DISBURSEMENT', 'THIRD_PARTY_EXPENSE', 'CLIENT_REFUND'] &&
+        data.debitAccount in ['CLIENT_TRUST_BANK', 'OPERATING_CASH_BANK', 'ACCOUNTS_RECEIVABLE'] &&
+        data.creditAccount in ['CLIENT_TRUST_LIABILITY', 'LEGAL_FEE_INCOME', 'CLIENT_TRUST_BANK'] &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 500 &&
+        data.referenceNumber is string && data.referenceNumber.size() >= 1 && data.referenceNumber.size() <= 80 &&
+        data.authorizedBy is string && data.authorizedBy.size() >= 1 && data.authorizedBy.size() <= 160 &&
+        (!('invoiceId' in data) || (data.invoiceId is string && data.invoiceId.size() <= 80)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTimeEntry(data) {
+      return data.keys().hasAll(['id', 'tenantId', 'ownerUid', 'matterId', 'matterNumber', 'userId', 'userName', 'userRole', 'date', 'durationMinutes', 'billableHours', 'hourlyRate', 'amount', 'activityCode', 'taskCode', 'description', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'tenantId', 'ownerUid', 'matterId', 'matterNumber', 'userId', 'userName', 'userRole', 'clientEmail', 'date', 'durationMinutes', 'billableHours', 'hourlyRate', 'amount', 'activityCode', 'taskCode', 'description', 'status', 'invoiceId', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidTenantId(data.tenantId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.matterId is string && data.matterId.size() >= 1 && data.matterId.size() <= 80 &&
+        data.matterNumber is string && data.matterNumber.size() >= 1 && data.matterNumber.size() <= 64 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120 &&
+        isValidRole(data.userRole) &&
+        (!('clientEmail' in data) || isValidEmailId(data.clientEmail)) &&
+        data.date is string && data.date.size() <= 40 &&
+        data.durationMinutes is number && data.durationMinutes >= 0 &&
+        data.billableHours is number && data.billableHours >= 0 &&
+        data.hourlyRate is number && data.hourlyRate >= 0 &&
+        data.amount is number && data.amount >= 0 &&
+        data.activityCode is string && data.activityCode.size() <= 20 &&
+        data.taskCode is string && data.taskCode.size() <= 20 &&
+        data.description is string && data.description.size() >= 1 && data.description.size() <= 1000 &&
+        data.status in ['unbilled', 'invoiced', 'paid'] &&
+        (!('invoiceId' in data) || (data.invoiceId is string && data.invoiceId.size() <= 80)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTenantRecord(data) {
+      return data.keys().hasAll(['id', 'tenantId', 'ownerUid', 'recordType', 'payload', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'tenantId', 'ownerUid', 'clientEmail', 'recordType', 'payload', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidTenantId(data.tenantId) &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        (!('clientEmail' in data) || isValidEmailId(data.clientEmail)) &&
+        data.recordType in ['caseTask', 'calendarEvent', 'crmClient', 'crmLead', 'crmMailbox', 'crmWhatsapp', 'financeSale', 'financeTransaction', 'smartDoc', 'smartDocChunk', 'backup'] &&
+        data.payload is map &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidFinanceAuthConfig(data) {
+      return data.keys().hasAll(['tenantId', 'financeUid', 'financeEmail', 'officerName', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['tenantId', 'financeUid', 'financeEmail', 'officerName', 'updatedByUid', 'createdAt', 'updatedAt']) &&
+        isValidTenantId(data.tenantId) &&
+        data.financeUid is string && data.financeUid.size() >= 1 && data.financeUid.size() <= 128 &&
+        isValidEmailId(data.financeEmail) &&
+        data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120 &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // 4. Explicit Admin Registry (Strictly Managed by Platform Owner Email Only)
+    match /admins/{adminId} {
+      allow get: if isOwner(adminId) || isPlatformOwner();
+      allow list: if isPlatformOwner();
+      allow create, update: if isAuthenticated() && isValidAdminUser(request.resource.data) && isPlatformOwner();
+      allow delete: if isPlatformOwner();
+    }
+
+    // 5. Paid Client Allowlist (Strictly Managed by Platform Owner Email Only; Clients may only GET their own verified email doc)
+    match /authorizedClients/{emailId} {
+      allow get: if isPlatformOwner() || (
+        isValidEmailId(emailId) &&
+        hasVerifiedEmail() &&
+        callerEmailLower() == emailId
+      );
+      allow list: if isPlatformOwner();
+      allow create: if isAuthenticated() &&
+        isValidEmailId(emailId) &&
+        isValidAuthorizedClient(request.resource.data) &&
+        request.resource.data.email == emailId &&
+        request.resource.data.invitedByUid == request.auth.uid &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        isPlatformOwner();
+      allow update: if isAuthenticated() &&
+        isValidAuthorizedClient(request.resource.data) &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.invitedByUid == resource.data.invitedByUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        isPlatformOwner();
+      allow delete: if isPlatformOwner();
+    }
+
+    // 6. Non-PII Portal Branding Directory (Single-doc GET by exact slug only; NO list for non-owners)
+    match /portalDirectory/{slug} {
+      allow get: if isValidSlug(slug);
+      allow list: if isPlatformOwner();
+      allow create: if isAuthenticated() &&
+        isValidSlug(slug) &&
+        isValidPortalDirectoryEntry(request.resource.data) &&
+        request.resource.data.slug == slug &&
+        request.resource.data.updatedAt == request.time &&
+        isPlatformOwner();
+      allow update: if isAuthenticated() &&
+        isValidPortalDirectoryEntry(request.resource.data) &&
+        request.resource.data.slug == resource.data.slug &&
+        request.resource.data.tenantId == resource.data.tenantId &&
+        request.resource.data.updatedAt == request.time &&
+        (isPlatformOwner() || isTenantOwner(resource.data.tenantId));
+      allow delete: if isPlatformOwner();
+    }
+
+    // 7. User Operational Profiles & Split PII Collection
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) &&
+        isValidUserProfile(request.resource.data) &&
+        request.resource.data.uid == userId &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        (
+          isAdmin() ||
+          isTenantMember(request.resource.data.tenantId) ||
+          (
+            hasActiveClientPass() &&
+            isTenantActive(request.resource.data.tenantId) &&
+            authorizedClientDoc().assignedTenantId == request.resource.data.tenantId &&
+            request.resource.data.role == authorizedClientDoc().role
+          )
+        );
+      allow update: if (isOwner(userId) || isAdmin()) &&
+        isValidUserProfile(request.resource.data) &&
+        request.resource.data.uid == resource.data.uid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (request.resource.data.tenantId == resource.data.tenantId && request.resource.data.role == resource.data.role) ||
+          (
+            hasActiveClientPass() &&
+            isTenantActive(request.resource.data.tenantId) &&
+            authorizedClientDoc().assignedTenantId == request.resource.data.tenantId &&
+            request.resource.data.role == authorizedClientDoc().role
+          )
+        );
+      allow delete: if isAdmin();
+
+      match /private/{profileId} {
+        allow get, list: if isOwner(userId) || isAdmin();
+        allow create: if isOwner(userId) &&
+          profileId == 'profile' &&
+          isValidUserPrivateProfile(request.resource.data) &&
+          request.resource.data.uid == userId &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          (isAdmin() || hasActiveClientPass());
+        allow update: if (isOwner(userId) || isAdmin()) &&
+          profileId == 'profile' &&
+          isValidUserPrivateProfile(request.resource.data) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // 8. Multi-Tenant Law Firm Workspaces (Provisioned by Platform Owner Email only)
+    match /tenants/{tenantId} {
+      allow get: if isAdmin() || isTenantMember(tenantId) || (
+        hasActiveClientPass() &&
+        isTenantActive(tenantId) &&
+        authorizedClientDoc().assignedTenantId == tenantId
+      );
+      allow list: if isPlatformOwner();
+      allow create: if isAuthenticated() &&
+        isValidTenantId(tenantId) &&
+        isValidTenant(request.resource.data) &&
+        request.resource.data.id == tenantId &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time &&
+        isPlatformOwner();
+      allow update: if isAuthenticated() &&
+        isValidTenant(request.resource.data) &&
+        request.resource.data.id == resource.data.id &&
+        request.resource.data.ownerUid == resource.data.ownerUid &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.updatedAt == request.time &&
+        (isPlatformOwner() || (isTenantOwner(tenantId) && request.resource.data.status == resource.data.status));
+      allow delete: if isPlatformOwner();
+
+      // Tenant Members
+      match /members/{memberId} {
+        allow get: if isAdmin() || isFirmStaff(tenantId) || isOwner(memberId);
+        allow list: if isAdmin() || (isFirmStaff(tenantId) && resource.data.tenantId == tenantId);
+        allow create: if isAuthenticated() &&
+          isValidTenantMember(request.resource.data) &&
+          request.resource.data.uid == memberId &&
+          request.resource.data.tenantId == tenantId &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          (
+            isAdmin() ||
+            isTenantOwner(tenantId) ||
+            (
+              hasActiveClientPass() &&
+              isTenantActive(tenantId) &&
+              memberId == request.auth.uid &&
+              request.resource.data.isActive == true &&
+              authorizedClientDoc().assignedTenantId == tenantId &&
+              request.resource.data.role == authorizedClientDoc().role
+            )
+          );
+        allow update: if isAuthenticated() &&
+          isValidTenantMember(request.resource.data) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.tenantId == resource.data.tenantId &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          (isAdmin() || isTenantOwner(tenantId));
+        allow delete: if isAdmin() || isTenantOwner(tenantId);
+      }
+
+      // Matters (Strictly Tenant-Isolated & Per-Client Isolated for Client Role)
+      match /matters/{matterId} {
+        allow get: if isAdmin() || isFirmStaff(tenantId) || (
+          isTenantMember(tenantId) &&
+          isScopedClientRecord(resource.data)
+        );
+        allow list: if isAdmin() ||
+          (isFirmStaff(tenantId) && resource.data.tenantId == tenantId) ||
+          (
+            isTenantMember(tenantId) &&
+            resource.data.tenantId == tenantId &&
+            isScopedClientRecord(resource.data)
+          );
+        allow create: if isAuthenticated() &&
+          isValidId(matterId) &&
+          isValidMatter(request.resource.data) &&
+          request.resource.data.id == matterId &&
+          request.resource.data.tenantId == tenantId &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (isFirmStaff(tenantId) && request.resource.data.ownerUid == request.auth.uid) ||
+            (
+              isTenantMember(tenantId) &&
+              request.resource.data.ownerUid == request.auth.uid &&
+              (!('clientEmail' in request.resource.data) || (hasVerifiedEmail() && request.resource.data.clientEmail == callerEmailLower()))
+            )
+          );
+        allow update: if isAuthenticated() &&
+          isValidMatter(request.resource.data) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.tenantId == resource.data.tenantId &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          (
+            isAdmin() ||
+            isFirmStaff(tenantId) ||
+            (
+              isTenantMember(tenantId) &&
+              isScopedClientRecord(resource.data) &&
+              (
+                !('clientEmail' in request.resource.data) ||
+                ('clientEmail' in resource.data && request.resource.data.clientEmail == resource.data.clientEmail) ||
+                (hasVerifiedEmail() && request.resource.data.clientEmail == callerEmailLower())
+              )
+            )
+          );
+        allow delete: if isAdmin() || isTenantOwner(tenantId);
+      }
+
+      // Client Trust Transactions (Append-Only Ledger, Tenant-Isolated & Per-Client Isolated)
+      match /trustTransactions/{txId} {
+        allow get: if isAdmin() || isFirmStaff(tenantId) || (
+          isTenantMember(tenantId) &&
+          isScopedClientRecord(resource.data)
+        );
+        allow list: if isAdmin() ||
+          (isFirmStaff(tenantId) && resource.data.tenantId == tenantId) ||
+          (
+            isTenantMember(tenantId) &&
+            resource.data.tenantId == tenantId &&
+            isScopedClientRecord(resource.data)
+          );
+        allow create: if isAuthenticated() &&
+          isValidId(txId) &&
+          isValidTrustTransaction(request.resource.data) &&
+          request.resource.data.id == txId &&
+          request.resource.data.tenantId == tenantId &&
+          request.resource.data.createdAt == request.time &&
+          (isAdmin() || (isFirmStaff(tenantId) && request.resource.data.ownerUid == request.auth.uid));
+        allow update, delete: if isAdmin();
+      }
+
+      // Billable Time Entries (Tenant-Isolated & Per-Client Isolated)
+      match /timeEntries/{entryId} {
+        allow get: if isAdmin() || isFirmStaff(tenantId) || (
+          isTenantMember(tenantId) &&
+          isScopedClientRecord(resource.data)
+        );
+        allow list: if isAdmin() ||
+          (isFirmStaff(tenantId) && resource.data.tenantId == tenantId) ||
+          (
+            isTenantMember(tenantId) &&
+            resource.data.tenantId == tenantId &&
+            isScopedClientRecord(resource.data)
+          );
+        allow create: if isAuthenticated() &&
+          isValidId(entryId) &&
+          isValidTimeEntry(request.resource.data) &&
+          request.resource.data.id == entryId &&
+          request.resource.data.tenantId == tenantId &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          (isAdmin() || (isFirmStaff(tenantId) && request.resource.data.ownerUid == request.auth.uid));
+        allow update: if isAuthenticated() &&
+          isValidTimeEntry(request.resource.data) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.tenantId == resource.data.tenantId &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          (isAdmin() || isFirmStaff(tenantId));
+        allow delete: if isAdmin() || isTenantOwner(tenantId);
+      }
+
+      // Tenant Operational Records (Staff Access All Tenant Types; Clients Strictly Isolated to Own Tasks/Calendar/SmartDocs)
+      match /records/{recordId} {
+        allow get: if isAdmin() || isFirmStaff(tenantId) || (
+          isTenantMember(tenantId) &&
+          isScopedClientRecord(resource.data) &&
+          resource.data.recordType in ['caseTask', 'calendarEvent', 'smartDoc', 'smartDocChunk']
+        );
+        allow list: if isAdmin() ||
+          (isFirmStaff(tenantId) && resource.data.tenantId == tenantId) ||
+          (
+            isTenantMember(tenantId) &&
+            resource.data.tenantId == tenantId &&
+            isScopedClientRecord(resource.data) &&
+            resource.data.recordType in ['caseTask', 'calendarEvent', 'smartDoc', 'smartDocChunk']
+          );
+        allow create: if isAuthenticated() &&
+          isValidId(recordId) &&
+          isValidTenantRecord(request.resource.data) &&
+          request.resource.data.id == recordId &&
+          request.resource.data.tenantId == tenantId &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          (
+            isAdmin() ||
+            (isFirmStaff(tenantId) && request.resource.data.ownerUid == request.auth.uid) ||
+            (
+              isTenantMember(tenantId) &&
+              request.resource.data.ownerUid == request.auth.uid &&
+              request.resource.data.recordType in ['caseTask', 'calendarEvent', 'smartDoc', 'smartDocChunk'] &&
+              (!('clientEmail' in request.resource.data) || (hasVerifiedEmail() && request.resource.data.clientEmail == callerEmailLower()))
+            )
+          );
+        allow update: if isAuthenticated() &&
+          isValidTenantRecord(request.resource.data) &&
+          request.resource.data.id == resource.data.id &&
+          request.resource.data.tenantId == resource.data.tenantId &&
+          request.resource.data.ownerUid == resource.data.ownerUid &&
+          request.resource.data.recordType == resource.data.recordType &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          (
+            isAdmin() ||
+            isFirmStaff(tenantId) ||
+            (
+              isTenantMember(tenantId) &&
+              isScopedClientRecord(resource.data) &&
+              resource.data.recordType in ['caseTask', 'calendarEvent', 'smartDoc', 'smartDocChunk'] &&
+              (
+                !('clientEmail' in request.resource.data) ||
+                ('clientEmail' in resource.data && request.resource.data.clientEmail == resource.data.clientEmail) ||
+                (hasVerifiedEmail() && request.resource.data.clientEmail == callerEmailLower())
+              )
+            )
+          );
+        allow delete: if isAdmin() || isFirmStaff(tenantId) || (
+          isTenantMember(tenantId) &&
+          resource.data.ownerUid == request.auth.uid &&
+          resource.data.recordType in ['caseTask', 'calendarEvent', 'smartDoc', 'smartDocChunk']
+        );
+      }
+
+      // Separate Finance Vault Login Registry (Tenant-Isolated, Firm Staff Read / Owner-Admin Write Only)
+      match /financeConfig/{configId} {
+        allow get: if configId == 'auth' && (isAdmin() || isFirmStaff(tenantId));
+        allow list: if false;
+        allow create: if isAuthenticated() &&
+          configId == 'auth' &&
+          isValidFinanceAuthConfig(request.resource.data) &&
+          request.resource.data.tenantId == tenantId &&
+          request.resource.data.updatedByUid == request.auth.uid &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time &&
+          (isAdmin() || isTenantOwner(tenantId));
+        allow update: if isAuthenticated() &&
+          configId == 'auth' &&
+          isValidFinanceAuthConfig(request.resource.data) &&
+          request.resource.data.tenantId == resource.data.tenantId &&
+          request.resource.data.updatedByUid == request.auth.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.updatedAt == request.time &&
+          (isAdmin() || isTenantOwner(tenantId));
+        allow delete: if isAdmin() || isTenantOwner(tenantId);
+      }
+    }
+  }
+}

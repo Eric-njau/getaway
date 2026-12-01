@@ -27,23 +27,59 @@ import {
   Shield
 } from 'lucide-react';
 import { CaseHubItem, INITIAL_CASES_DATA } from '../data/mockCaseHubData';
-import { Tenant, User as UserType } from '../types';
+import { Tenant, User as UserType, Matter } from '../types';
 
 interface CaseHubTableViewProps {
   tenant: Tenant;
   currentUser: UserType;
+  matters?: Matter[];
+  isCloudMode?: boolean;
+  onCreateMatter?: (matter: Matter) => void;
   onOpenNewCaseModal?: () => void;
   onSelectCaseForDossier?: (caseItem: CaseHubItem) => void;
+}
+
+function mapMatterToCaseHubItem(m: Matter): CaseHubItem {
+  return {
+    id: m.id,
+    name: m.title,
+    category: (m.practiceArea as CaseHubItem['category']) || 'Civil Case',
+    tags: m.conflictStatus === 'Pending Review' ? ['Pending Review'] : [],
+    client: m.clientName,
+    endDate: m.openedDate || new Date().toISOString().split('T')[0],
+    assignedType: 'lawyers',
+    assignedAvatars: m.assignedCounsel?.map((c) => c.name) || [],
+    status:
+      m.status === 'Closed' || m.status === 'Settled'
+        ? 'Closed'
+        : 'Case Opening & Documentation',
+    progress: m.status === 'Closed' || m.status === 'Settled' ? 100 : 35,
+    docketNumber: m.matterNumber,
+    court: String(m.customFields?.presiding_judge || 'Presiding Court'),
+  };
 }
 
 export const CaseHubTableView: React.FC<CaseHubTableViewProps> = ({
   tenant,
   currentUser,
+  matters = [],
+  isCloudMode = false,
+  onCreateMatter,
   onOpenNewCaseModal,
   onSelectCaseForDossier
 }) => {
-  // Cases state initialized with the 36 mock cases
-  const [cases, setCases] = useState<CaseHubItem[]>(INITIAL_CASES_DATA);
+  // Cases state: strictly tenant-scoped matters in Cloud Mode; fallback to demo list in Sandbox
+  const [cases, setCases] = useState<CaseHubItem[]>(
+    isCloudMode ? matters.map(mapMatterToCaseHubItem) : INITIAL_CASES_DATA
+  );
+
+  React.useEffect(() => {
+    if (isCloudMode) {
+      setCases(matters.map(mapMatterToCaseHubItem));
+    } else {
+      setCases(INITIAL_CASES_DATA);
+    }
+  }, [isCloudMode, matters, tenant.id]);
 
   // Sub-tabs: 'all' | 'new' | 'import'
   const [activeSubTab, setActiveSubTab] = useState<'all' | 'new' | 'import'>('all');
@@ -197,6 +233,27 @@ export const CaseHubTableView: React.FC<CaseHubTableViewProps> = ({
     };
 
     setCases((prev) => [newItem, ...prev]);
+    if (isCloudMode && onCreateMatter) {
+      onCreateMatter({
+        id: `mat_${Date.now()}`,
+        tenantId: tenant.id,
+        matterNumber: newItem.docketNumber || `CASE-${Date.now()}`,
+        title: newItem.name,
+        practiceArea: newItem.category,
+        clientId: `cli_${Date.now()}`,
+        clientName: newItem.client,
+        status: 'Active',
+        assignedCounsel: [{ id: currentUser.id, name: currentUser.name, role: currentUser.role }],
+        parties: [{ id: `pty_${Date.now()}`, name: newItem.client, role: 'Client', isAdverse: false }],
+        courtMilestones: [],
+        conflictStatus: 'Cleared',
+        openedDate: new Date().toISOString().split('T')[0],
+        customFields: { presiding_judge: newCaseCourt },
+        trustBalance: 0,
+        operatingBalance: 0,
+        unbilledWIP: 0,
+      });
+    }
     setShowNewCaseModal(false);
     setActiveSubTab('all');
     setNewCaseName('');

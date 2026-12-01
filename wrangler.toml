@@ -1,0 +1,14 @@
+name = "vano-law"
+compatibility_date = "2026-01-01"
+pages_build_output_dir = "./dist"
+
+[vars]
+FIREBASE_PROJECT_ID = "gen-lang-client-0676766480"
+# Set secrets in Cloudflare Pages dashboard or via Wrangler CLI:
+#   npx wrangler pages secret put GEMINI_API_KEY
+#   npx wrangler pages secret put RESEND_API_KEY        # or SENDGRID_API_KEY / BREVO_API_KEY
+#   npx wrangler pages secret put MAIL_FROM_EMAIL       # verified sender email (e.g. legal@yourdomain.com)
+#   npx wrangler pages secret put WHATSAPP_ACCESS_TOKEN # Meta WhatsApp Cloud API token
+#   npx wrangler pages secret put WHATSAPP_PHONE_NUMBER_ID
+# Optional comma-separated external origins for CORS:
+#   ALLOWED_ORIGINS = "https://portal.example.com"

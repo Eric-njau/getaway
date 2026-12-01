@@ -27,6 +27,7 @@ interface TopHeaderProps {
   onToggleSidebar?: () => void;
   onOpenNewMatter?: () => void;
   onToggleAuthView: () => void;
+  onSignOut?: () => void;
   onOpenSearch?: () => void;
 }
 
@@ -38,6 +39,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onToggleSidebar,
   onOpenNewMatter,
   onToggleAuthView,
+  onSignOut,
   onOpenSearch,
 }) => {
   const { language, setLanguage, t, supportedLanguages, currentLanguageInfo } = useLanguage();
@@ -59,29 +61,34 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
     }
   };
 
-  const notifications = [
-    {
-      id: 1,
-      title: 'Court Milestone Approaching',
-      desc: 'Lucy vs James custody - Custody Hearing & Interim Orders',
-      time: '10m ago',
-      urgent: true,
-    },
-    {
-      id: 2,
-      title: 'New Trust Retainer Received',
-      desc: 'KES 1,850,000 deposited for NOVA3 land grabbing matter',
-      time: '1h ago',
-      urgent: false,
-    },
-    {
-      id: 3,
-      title: 'Task Overdue Alert',
-      desc: 'Court session milestone overdue for 09.01.2024 docket',
-      time: '3h ago',
-      urgent: true,
-    },
-  ];
+  const isClientRole = currentUser.role === 'Client';
+
+  const notifications = isClientRole
+    ? [
+        {
+          id: 1,
+          title: 'Client Portal Security Active',
+          desc: 'Your workspace is strictly isolated to your authorized matters and documents.',
+          time: 'Active',
+          urgent: false,
+        },
+      ]
+    : [
+        {
+          id: 1,
+          title: 'Court Milestone Review',
+          desc: `Active docket monitoring enabled for ${currentTenant.firmName}.`,
+          time: 'Live',
+          urgent: false,
+        },
+        {
+          id: 2,
+          title: 'Trust Ledger Synced',
+          desc: 'Double-entry client trust balances verified.',
+          time: 'Synced',
+          urgent: false,
+        },
+      ];
 
   return (
     <header
@@ -102,19 +109,27 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           </button>
         )}
 
-        {/* Firm Brand Name Dropdown */}
+        {/* Firm Brand Name / Dropdown (Only show switcher when multiple tenants accessible) */}
         <div className="relative">
-          <button
-            onClick={() => setShowTenantDropdown(!showTenantDropdown)}
-            className="flex items-center space-x-2 px-2.5 py-1 rounded-lg hover:bg-white/15 transition-colors text-left"
-          >
-            <span className="font-bold text-sm tracking-wide text-white drop-shadow-xs">
-              {currentTenant.firmName}
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-white/80" />
-          </button>
+          {tenants.length > 1 ? (
+            <button
+              onClick={() => setShowTenantDropdown(!showTenantDropdown)}
+              className="flex items-center space-x-2 px-2.5 py-1 rounded-lg hover:bg-white/15 transition-colors text-left"
+            >
+              <span className="font-bold text-sm tracking-wide text-white drop-shadow-xs">
+                {currentTenant.firmName}
+              </span>
+              <ChevronDown className="w-3.5 h-3.5 text-white/80" />
+            </button>
+          ) : (
+            <div className="flex items-center space-x-2 px-2.5 py-1 text-left">
+              <span className="font-bold text-sm tracking-wide text-white drop-shadow-xs">
+                {currentTenant.firmName}
+              </span>
+            </div>
+          )}
 
-          {showTenantDropdown && (
+          {showTenantDropdown && tenants.length > 1 && (
             <div className="absolute top-full left-0 mt-1.5 w-64 bg-slate-900 text-white rounded-xl shadow-2xl p-2 border border-slate-700 z-50 text-xs animate-in fade-in zoom-in-95">
               <div className="text-[10px] font-bold text-slate-400 px-2.5 py-1 uppercase tracking-wider">
                 {t('header.switch_firm', 'Switch Active Law Firm')}
@@ -224,7 +239,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <span className="font-bold text-slate-900 text-xs">{t('header.notifications', 'Law Firm Notifications')}</span>
                 <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-bold text-[10px]">
-                  3 {t('header.unread', 'Unread')}
+                  {notifications.length} {t('header.unread', 'Unread')}
                 </span>
               </div>
               <div className="divide-y divide-slate-100 mt-1 max-h-64 overflow-y-auto">
@@ -250,7 +265,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           >
             {/* Blank photo circle */}
             <div className="w-7 h-7 rounded-full bg-white/20 ring-1 ring-white/40 flex-shrink-0" />
-            <span className="text-xs font-bold text-white hidden sm:inline">{t('header.admin', 'Admin')}</span>
+            <span className="text-xs font-bold text-white hidden sm:inline">
+              {currentUser.role === 'Admin' ? t('header.admin', 'Admin') : currentUser.role}
+            </span>
             <ChevronDown className="w-3 h-3 text-white/80" />
           </button>
 
@@ -279,7 +296,11 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 <button
                   onClick={() => {
                     setShowUserDropdown(false);
-                    onToggleAuthView();
+                    if (onSignOut) {
+                      onSignOut();
+                    } else {
+                      onToggleAuthView();
+                    }
                   }}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg hover:bg-rose-50 text-rose-600 flex items-center space-x-2 font-medium"
                 >

@@ -8,6 +8,9 @@ export interface DocumentAssemblyProps {
   matters: Matter[];
   initialSubTab?: SmartDocsSubTab;
   onSubTabChange?: (tab: SmartDocsSubTab) => void;
+  isCloudMode?: boolean;
+  ownerUid?: string;
+  isPlatformOwner?: boolean;
 }
 
 export const DocumentAssembly: React.FC<DocumentAssemblyProps> = (props) => {

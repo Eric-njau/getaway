@@ -35,6 +35,10 @@ import { MOCK_CASE_TASKS, MOCK_CALENDAR_EVENTS } from '../data/mockCaseManagemen
 import { TaskHubItem, INITIAL_TASKS_DATA, TaskHubStatus } from '../data/mockTaskHubData';
 import { CaseHubTableView } from './CaseHubTableView';
 import { TaskHubTableView } from './TaskHubTableView';
+import {
+  subscribeTenantRecords,
+  saveTenantRecord,
+} from '../services/firestoreTenantService';
 
 // Date parser to safely parse MM.DD.YYYY, YYYY-MM-DD, or MM/DD/YYYY to YYYY-MM-DD
 export function parseTaskDueDateToISO(dueDateStr?: string): string | null {
@@ -77,6 +81,9 @@ interface CaseManagementSuiteProps {
   onClearConflict: (matterId: string, partnerNotes?: string) => void;
   activeSubTab?: CaseManagementTab;
   onSubTabChange?: (tab: CaseManagementTab) => void;
+  isCloudMode?: boolean;
+  ownerUid?: string;
+  onCreateMatter?: (matter: Matter) => void;
 }
 
 export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
@@ -89,6 +96,9 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
   onClearConflict,
   activeSubTab = 'cases',
   onSubTabChange,
+  isCloudMode = false,
+  ownerUid,
+  onCreateMatter,
 }) => {
   const [currentTab, setCurrentTab] = useState<CaseManagementTab>(activeSubTab);
 
@@ -107,7 +117,7 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
   };
 
   // State for Tasks
-  const [tasks, setTasks] = useState<CaseTask[]>(MOCK_CASE_TASKS);
+  const [tasks, setTasks] = useState<CaseTask[]>(isCloudMode ? [] : MOCK_CASE_TASKS);
   const [taskFilterStatus, setTaskFilterStatus] = useState<string>('ALL');
   const [taskFilterPriority, setTaskFilterPriority] = useState<string>('ALL');
   const [taskSearchQuery, setTaskSearchQuery] = useState('');
@@ -123,14 +133,45 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
   const [newTaskDescription, setNewTaskDescription] = useState('');
 
   // State for Tasks Hub (integrated with Calendar)
-  const [taskHubItems, setTaskHubItems] = useState<TaskHubItem[]>(INITIAL_TASKS_DATA);
+  const [taskHubItems, setTaskHubItems] = useState<TaskHubItem[]>(
+    isCloudMode ? [] : INITIAL_TASKS_DATA
+  );
   const [calendarSourceFilter, setCalendarSourceFilter] = useState<'all' | 'hearings' | 'tasks'>('all');
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState<string>('Live auto-sync active');
   const [syncToastMessage, setSyncToastMessage] = useState<string | null>(null);
 
   // State for Calendar
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(MOCK_CALENDAR_EVENTS);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(
+    isCloudMode ? [] : MOCK_CALENDAR_EVENTS
+  );
+
+  React.useEffect(() => {
+    if (!isCloudMode) {
+      setTasks(MOCK_CASE_TASKS);
+      setTaskHubItems(INITIAL_TASKS_DATA);
+      setCalendarEvents(MOCK_CALENDAR_EVENTS);
+      return;
+    }
+    setTasks([]);
+    const scope = { role: currentUser.role, uid: ownerUid, email: currentUser.email };
+    const unsubTasks = subscribeTenantRecords<TaskHubItem>(
+      tenant.id,
+      'caseTask',
+      setTaskHubItems,
+      scope
+    );
+    const unsubEvents = subscribeTenantRecords<CalendarEvent>(
+      tenant.id,
+      'calendarEvent',
+      setCalendarEvents,
+      scope
+    );
+    return () => {
+      unsubTasks();
+      unsubEvents();
+    };
+  }, [isCloudMode, tenant.id, currentUser.role, currentUser.email, ownerUid]);
   const [calendarViewMode, setCalendarViewMode] = useState<'month' | 'agenda'>('month');
   const [calendarSelectedDate, setCalendarSelectedDate] = useState<string>('2026-09-22');
   const [calendarCurrentMonth, setCalendarCurrentMonth] = useState(8); // September (0-indexed: 8)
@@ -179,6 +220,12 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
     };
 
     setTaskHubItems((prev) => [newTask, ...prev]);
+    if (isCloudMode && ownerUid) {
+      const targetEmail =
+        linkedMatter?.clientEmail ||
+        (currentUser.role === 'Client' ? currentUser.email : undefined);
+      void saveTenantRecord(tenant.id, ownerUid, 'caseTask', newTask, targetEmail);
+    }
     setShowNewTaskModal(false);
     setNewTaskTitle('');
     setNewTaskDescription('');
@@ -211,12 +258,16 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
         if (t.id === taskId) {
           const nextStatus: TaskHubStatus = t.status === 'Complete' ? 'In Progress' : 'Complete';
           newStatusStr = nextStatus;
-          return {
+          const updated: TaskHubItem = {
             ...t,
             status: nextStatus,
             progress: nextStatus === 'Complete' ? 100 : 50,
             isOverdue: nextStatus === 'Complete' ? false : t.isOverdue,
           };
+          if (isCloudMode && ownerUid) {
+            void saveTenantRecord(tenant.id, ownerUid, 'caseTask', updated);
+          }
+          return updated;
         }
         return t;
       })
@@ -266,6 +317,12 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
       };
 
       setTaskHubItems((prev) => [newTask, ...prev]);
+      if (isCloudMode && ownerUid) {
+        const targetEmail =
+          linkedMatter?.clientEmail ||
+          (currentUser.role === 'Client' ? currentUser.email : undefined);
+        void saveTenantRecord(tenant.id, ownerUid, 'caseTask', newTask, targetEmail);
+      }
       setShowNewEventModal(false);
       setNewEventTitle('');
       setNewEventNotes('');
@@ -294,6 +351,12 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
     };
 
     setCalendarEvents([...calendarEvents, newEv]);
+    if (isCloudMode && ownerUid) {
+      const targetEmail =
+        linkedMatter?.clientEmail ||
+        (currentUser.role === 'Client' ? currentUser.email : undefined);
+      void saveTenantRecord(tenant.id, ownerUid, 'calendarEvent', newEv, targetEmail);
+    }
     setNewEventTitle('');
     setNewEventNotes('');
     setShowNewEventModal(false);
@@ -417,6 +480,9 @@ export const CaseManagementSuite: React.FC<CaseManagementSuiteProps> = ({
         <CaseHubTableView
           tenant={tenant}
           currentUser={currentUser}
+          matters={matters}
+          isCloudMode={isCloudMode}
+          onCreateMatter={onCreateMatter}
           onOpenNewCaseModal={onOpenNewMatterModal}
           onSelectCaseForDossier={(caseItem) => {
             const matched = matters.find(

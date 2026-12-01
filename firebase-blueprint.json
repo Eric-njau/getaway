@@ -1,0 +1,761 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Explicitly authorized platform super-administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the administrator.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["super_admin"],
+          "description": "Administrative privilege tier."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of admin provisioning."
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII operational profile mapping a signed-in user to their isolated firm tenant.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Publicly visible counsel or staff name within the tenant.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tenantId": {
+          "type": "string",
+          "description": "Primary isolated tenant workspace ID.",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Partner", "Associate", "Paralegal", "Billing Admin", "Client", "Admin"],
+          "description": "Role inside the law firm tenant."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "tenantId", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateProfile": {
+      "title": "UserPrivateProfile",
+      "description": "Owner-only PII record storing sensitive email and contact metadata.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "Tenant": {
+      "title": "Tenant",
+      "description": "Isolated law firm workspace with branding, bar settings, and access membership.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "firmName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]{2,64}$"
+        },
+        "customDomain": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "provisioning", "suspended"]
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["starter", "professional", "enterprise"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "memberUids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "branding": {
+          "type": "object",
+          "description": "Tenant visual identity settings."
+        },
+        "settings": {
+          "type": "object",
+          "description": "Tenant bar, banking, and billing rate settings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "firmName", "slug", "status", "ownerUid", "memberUids", "branding", "settings", "createdAt", "updatedAt"]
+    },
+    "TenantMember": {
+      "title": "TenantMember",
+      "description": "Membership record authorizing a specific Firebase Auth UID to access a tenant workspace.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Partner", "Associate", "Paralegal", "Billing Admin", "Client", "Admin"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "tenantId", "displayName", "role", "isActive", "createdAt", "updatedAt"]
+    },
+    "Matter": {
+      "title": "Matter",
+      "description": "Tenant-isolated legal matter docket with conflict status and trust balances.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]{3,80}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "matterNumber": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "practiceArea": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "clientId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "clientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Normalized lowercase client portal email authorized to view this matter."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Pending Conflict Clearance", "Closed", "Settled"]
+        },
+        "conflictStatus": {
+          "type": "string",
+          "enum": ["Cleared", "Pending Review", "Flagged Conflict"]
+        },
+        "openedDate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "trustBalance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "operatingBalance": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unbilledWIP": {
+          "type": "number",
+          "minimum": 0
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "tenantId", "ownerUid", "matterNumber", "title", "practiceArea", "clientId", "clientName", "status", "conflictStatus", "openedDate", "trustBalance", "operatingBalance", "unbilledWIP", "createdAt", "updatedAt"]
+    },
+    "TrustTransaction": {
+      "title": "TrustTransaction",
+      "description": "Immutable double-entry client trust ledger record scoped to a single tenant.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]{3,80}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "matterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "matterNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "clientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Normalized lowercase client portal email associated with this trust transaction."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "type": {
+          "type": "string",
+          "enum": ["TRUST_DEPOSIT", "EARNED_FEE_DISBURSEMENT", "THIRD_PARTY_EXPENSE", "CLIENT_REFUND"]
+        },
+        "debitAccount": {
+          "type": "string",
+          "enum": ["CLIENT_TRUST_BANK", "OPERATING_CASH_BANK", "ACCOUNTS_RECEIVABLE"]
+        },
+        "creditAccount": {
+          "type": "string",
+          "enum": ["CLIENT_TRUST_LIABILITY", "LEGAL_FEE_INCOME", "CLIENT_TRUST_BANK"]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "referenceNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "authorizedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "tenantId", "ownerUid", "matterId", "matterNumber", "clientName", "date", "amount", "type", "debitAccount", "creditAccount", "description", "referenceNumber", "authorizedBy", "createdAt"]
+    },
+    "TimeEntry": {
+      "title": "TimeEntry",
+      "description": "Billable time entry scoped to a specific tenant and matter.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]{3,80}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "matterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "matterNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "userRole": {
+          "type": "string",
+          "enum": ["Partner", "Associate", "Paralegal", "Billing Admin", "Client", "Admin"]
+        },
+        "clientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Normalized lowercase client portal email associated with this time entry."
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "durationMinutes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "billableHours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hourlyRate": {
+          "type": "number",
+          "minimum": 0
+        },
+        "amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "activityCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "taskCode": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["unbilled", "invoiced", "paid"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "tenantId", "ownerUid", "matterId", "matterNumber", "userId", "userName", "userRole", "date", "durationMinutes", "billableHours", "hourlyRate", "amount", "activityCode", "taskCode", "description", "status", "createdAt", "updatedAt"]
+    },
+    "TenantScopedRecord": {
+      "title": "TenantScopedRecord",
+      "description": "Generic validated tenant-isolated operational record for CRM, Tasks, Calendar, Finance Sales/Transactions, and Backups.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_-]{3,80}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "clientEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Normalized lowercase client portal email authorized to view this operational record."
+        },
+        "recordType": {
+          "type": "string",
+          "enum": ["caseTask", "calendarEvent", "crmClient", "crmLead", "crmMailbox", "crmWhatsapp", "financeSale", "financeTransaction", "smartDoc", "smartDocChunk", "backup"]
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured entity payload."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "tenantId", "ownerUid", "recordType", "payload", "createdAt", "updatedAt"]
+    },
+    "AuthorizedClient": {
+      "title": "AuthorizedClient",
+      "description": "Platform owner allowlist authorizing paid clients by verified email to access a specific isolated tenant portal.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "firmName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "assignedTenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "assignedPortalSlug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]{2,64}$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Partner", "Associate", "Paralegal", "Billing Admin", "Client", "Admin"]
+        },
+        "subscriptionStatus": {
+          "type": "string",
+          "enum": ["paid", "trial", "past_due", "suspended"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "revoked"]
+        },
+        "allowedProviders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "invitedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "displayName", "firmName", "assignedTenantId", "assignedPortalSlug", "role", "subscriptionStatus", "status", "invitedByUid", "createdAt", "updatedAt"]
+    },
+    "PortalDirectoryEntry": {
+      "title": "PortalDirectoryEntry",
+      "description": "Non-PII public login branding descriptor resolved by exact portal slug.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9-]{2,64}$"
+        },
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "firmName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "primaryColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "secondaryColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "accentColor": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24
+        },
+        "customDomain": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "allowedProviders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "provisioning", "suspended"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["slug", "tenantId", "firmName", "primaryColor", "secondaryColor", "accentColor", "status", "updatedAt"]
+    },
+    "FinanceAuthConfig": {
+      "title": "FinanceAuthConfig",
+      "description": "Dedicated separate Finance Vault login registry scoped per tenant (stores only UID and email reference, never passwords).",
+      "type": "object",
+      "properties": {
+        "tenantId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_-]{3,64}$"
+        },
+        "financeUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "financeEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "officerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["tenantId", "financeUid", "financeEmail", "officerName", "updatedByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/backend/entities/AdminUser"
+      },
+      "description": "Explicit super-administrator registry."
+    },
+    "/authorizedClients/{emailId}": {
+      "schema": {
+        "$ref": "#/backend/entities/AuthorizedClient"
+      },
+      "description": "Paid client allowlist managed exclusively by the platform owner."
+    },
+    "/portalDirectory/{slug}": {
+      "schema": {
+        "$ref": "#/backend/entities/PortalDirectoryEntry"
+      },
+      "description": "Non-PII login branding descriptor per unique firm portal slug."
+    },
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/backend/entities/UserProfile"
+      },
+      "description": "Non-PII operational profile mapping authenticated users to their tenant."
+    },
+    "/users/{userId}/private/{profileId}": {
+      "schema": {
+        "$ref": "#/backend/entities/UserPrivateProfile"
+      },
+      "description": "Owner-only private PII profile."
+    },
+    "/tenants/{tenantId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Tenant"
+      },
+      "description": "Top-level law firm tenant workspace."
+    },
+    "/tenants/{tenantId}/members/{memberId}": {
+      "schema": {
+        "$ref": "#/backend/entities/TenantMember"
+      },
+      "description": "Authorized members belonging to a specific tenant."
+    },
+    "/tenants/{tenantId}/matters/{matterId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Matter"
+      },
+      "description": "Legal matters isolated inside a specific tenant."
+    },
+    "/tenants/{tenantId}/trustTransactions/{txId}": {
+      "schema": {
+        "$ref": "#/backend/entities/TrustTransaction"
+      },
+      "description": "Double-entry client trust transactions isolated inside a specific tenant."
+    },
+    "/tenants/{tenantId}/timeEntries/{entryId}": {
+      "schema": {
+        "$ref": "#/backend/entities/TimeEntry"
+      },
+      "description": "Billable time entries isolated inside a specific tenant."
+    },
+    "/tenants/{tenantId}/records/{recordId}": {
+      "schema": {
+        "$ref": "#/backend/entities/TenantScopedRecord"
+      },
+      "description": "Tenant-isolated operational records (tasks, calendar events, CRM, finance sales/transactions, docs, backups)."
+    },
+    "/tenants/{tenantId}/financeConfig/{configId}": {
+      "schema": {
+        "$ref": "#/backend/entities/FinanceAuthConfig"
+      },
+      "description": "Per-tenant separate Finance Vault credential registry."
+    }
+  }
+}

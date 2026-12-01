@@ -48,6 +48,7 @@ interface SidebarProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   isFinanceUnlocked?: boolean;
+  isPlatformOwner?: boolean;
 }
 
 interface NavGrandchildItem {
@@ -87,6 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isCollapsed = false,
   onToggleCollapse,
   isFinanceUnlocked = false,
+  isPlatformOwner = false,
 }) => {
   const { t } = useLanguage();
   const [searchQuery, setSearchQuery] = useState('');
@@ -112,7 +114,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }));
   };
 
-  // Primary navigation structure matching Screenshot 410
+  const isClientRole = currentUser.role === 'Client' && !isPlatformOwner;
+  const canAccessAdminSettings = isPlatformOwner || currentUser.role === 'Admin';
+
+  // Primary navigation structure with strict role-based filtering
   const navSections: NavSectionItem[] = [
     {
       id: 'dashboard',
@@ -141,82 +146,100 @@ export const Sidebar: React.FC<SidebarProps> = ({
         { id: 'templates', label: t('nav.templates', 'Templates'), tab: 'documents-templates' },
       ],
     },
-    {
-      id: 'CRM',
-      label: t('nav.crm', 'CRM'),
-      icon: Users,
-      hasSubmenu: true,
-      children: [
-        { id: 'clients', label: t('nav.clients', 'Client'), tab: 'crm-clients' },
-        { id: 'leads', label: t('nav.leads', 'Leads'), tab: 'crm-leads' },
-        { id: 'mailbox', label: t('nav.mailbox', 'Mailbox'), tab: 'crm-mailbox' },
-      ],
-    },
-    {
-      id: 'Finance',
-      label: t('nav.finance', 'Finance'),
-      icon: DollarSign,
-      hasSubmenu: true,
-      children: [
-        {
-          id: 'Sales',
-          label: t('nav.sales', 'Sales'),
-          icon: ShoppingCart,
-          hasSubmenu: true,
-          tab: 'finance-sales',
-          children: [
-            { id: 'quotations', label: t('nav.quotation', 'Quotation'), tab: 'finance-sales-quotations' },
-            { id: 'estimates', label: t('nav.estimates', 'Estimates'), tab: 'finance-sales-estimates' },
-            { id: 'invoices', label: t('nav.invoice', 'Invoice'), tab: 'finance-sales-invoices' },
-            { id: 'payments_received', label: t('nav.payments_received', 'Payments Received'), tab: 'finance-sales-payments_received' },
-            { id: 'tax_rates', label: t('nav.tax_rates', 'Tax Rates'), tab: 'finance-sales-tax_rates' },
-          ],
-        },
-        {
-          id: 'Transactions',
-          label: t('nav.transactions', 'Transactions'),
-          icon: Building2,
-          hasSubmenu: true,
-          tab: 'finance-transactions',
-          children: [
-            { id: 'expense', label: t('nav.expense', 'Expense'), tab: 'finance-transactions-expense', icon: Circle },
-            { id: 'deposit', label: t('nav.deposit', 'Deposit'), tab: 'finance-transactions-deposit', icon: Circle },
-            { id: 'transfer', label: t('nav.transfer', 'Transfer'), tab: 'finance-transactions-transfer', icon: Circle },
-            { id: 'report', label: t('nav.report', 'Transactions report'), tab: 'finance-transactions-report', icon: Circle },
-            { id: 'pnl_general', label: t('nav.pnl_general', 'Profit & Loss General'), tab: 'finance-transactions-pnl_general', icon: BookOpen },
-            { id: 'pnl_summary', label: t('nav.pnl_summary', 'Profit & Loss Summary'), tab: 'finance-transactions-pnl_summary', icon: BookOpen },
-            { id: 'balance_sheet', label: t('nav.balance_sheet', 'Balance Sheet'), tab: 'finance-transactions-balance_sheet', icon: Circle },
-            { id: 'bank_cash', label: t('nav.bank_cash', 'Bank & Cash'), tab: 'finance-transactions-bank_cash', icon: Banknote },
-          ],
-        },
-        {
-          id: 'books',
-          label: t('nav.ledger', 'Ledger'),
-          tab: 'finance-books',
-          icon: BookOpen,
-        },
-      ],
-    },
-    {
-      id: 'Reports',
-      label: t('nav.reports', 'Reports'),
-      icon: BarChart3,
-      hasSubmenu: true,
-      children: [
-        { id: 'overview', label: t('nav.financial_overview', 'Financial Overview'), tab: 'dashboard' },
-        { id: 'audit', label: t('nav.trust_audit', 'Trust Audit Logs'), tab: 'trust' },
-        { id: 'ledes', label: t('nav.ledes_export', 'LEDES UTBMS Export'), tab: 'billing' },
-      ],
-    },
-    {
-      id: 'Settings',
-      label: t('nav.settings', 'Settings'),
-      icon: Settings,
-      hasSubmenu: true,
-      children: [
-        { id: 'settings_backup', label: t('nav.backup_db', 'Back Up Database'), tab: 'settings-backup', icon: Database },
-      ],
-    },
+    ...(!isClientRole
+      ? [
+          {
+            id: 'CRM',
+            label: t('nav.crm', 'CRM'),
+            icon: Users,
+            hasSubmenu: true,
+            children: [
+              { id: 'clients', label: t('nav.clients', 'Client'), tab: 'crm-clients' },
+              { id: 'leads', label: t('nav.leads', 'Leads'), tab: 'crm-leads' },
+              { id: 'mailbox', label: t('nav.mailbox', 'Mailbox'), tab: 'crm-mailbox' },
+            ],
+          },
+          {
+            id: 'Finance',
+            label: t('nav.finance', 'Finance'),
+            icon: DollarSign,
+            hasSubmenu: true,
+            children: [
+              {
+                id: 'Sales',
+                label: t('nav.sales', 'Sales'),
+                icon: ShoppingCart,
+                hasSubmenu: true,
+                tab: 'finance-sales',
+                children: [
+                  { id: 'quotations', label: t('nav.quotation', 'Quotation'), tab: 'finance-sales-quotations' },
+                  { id: 'estimates', label: t('nav.estimates', 'Estimates'), tab: 'finance-sales-estimates' },
+                  { id: 'invoices', label: t('nav.invoice', 'Invoice'), tab: 'finance-sales-invoices' },
+                  { id: 'payments_received', label: t('nav.payments_received', 'Payments Received'), tab: 'finance-sales-payments_received' },
+                  { id: 'tax_rates', label: t('nav.tax_rates', 'Tax Rates'), tab: 'finance-sales-tax_rates' },
+                ],
+              },
+              {
+                id: 'Transactions',
+                label: t('nav.transactions', 'Transactions'),
+                icon: Building2,
+                hasSubmenu: true,
+                tab: 'finance-transactions',
+                children: [
+                  { id: 'expense', label: t('nav.expense', 'Expense'), tab: 'finance-transactions-expense', icon: Circle },
+                  { id: 'deposit', label: t('nav.deposit', 'Deposit'), tab: 'finance-transactions-deposit', icon: Circle },
+                  { id: 'transfer', label: t('nav.transfer', 'Transfer'), tab: 'finance-transactions-transfer', icon: Circle },
+                  { id: 'report', label: t('nav.report', 'Transactions report'), tab: 'finance-transactions-report', icon: Circle },
+                  { id: 'pnl_general', label: t('nav.pnl_general', 'Profit & Loss General'), tab: 'finance-transactions-pnl_general', icon: BookOpen },
+                  { id: 'pnl_summary', label: t('nav.pnl_summary', 'Profit & Loss Summary'), tab: 'finance-transactions-pnl_summary', icon: BookOpen },
+                  { id: 'balance_sheet', label: t('nav.balance_sheet', 'Balance Sheet'), tab: 'finance-transactions-balance_sheet', icon: Circle },
+                  { id: 'bank_cash', label: t('nav.bank_cash', 'Bank & Cash'), tab: 'finance-transactions-bank_cash', icon: Banknote },
+                ],
+              },
+              {
+                id: 'books',
+                label: t('nav.ledger', 'Ledger'),
+                tab: 'finance-books',
+                icon: BookOpen,
+              },
+            ],
+          },
+          {
+            id: 'Reports',
+            label: t('nav.reports', 'Reports'),
+            icon: BarChart3,
+            hasSubmenu: true,
+            children: [
+              { id: 'overview', label: t('nav.financial_overview', 'Financial Overview'), tab: 'dashboard' },
+              { id: 'audit', label: t('nav.trust_audit', 'Trust Audit Logs'), tab: 'trust' },
+              { id: 'ledes', label: t('nav.ledes_export', 'LEDES UTBMS Export'), tab: 'billing' },
+            ],
+          },
+        ]
+      : []),
+    ...(canAccessAdminSettings
+      ? [
+          {
+            id: 'Settings',
+            label: t('nav.settings', 'Settings'),
+            icon: Settings,
+            hasSubmenu: true,
+            children: [
+              { id: 'settings_backup', label: t('nav.backup_db', 'Back Up Database'), tab: 'settings-backup', icon: Database },
+            ],
+          },
+        ]
+      : []),
+    ...(isPlatformOwner
+      ? [
+          {
+            id: 'client_access',
+            label: 'Client Access & Portals',
+            icon: KeyRound,
+            tab: 'client_access',
+          },
+        ]
+      : []),
   ];
 
   // Filter items by search query
@@ -481,8 +504,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           );
         })}
 
-        {/* Pinned List Section (Screenshot 389) */}
-        {!isCollapsed && (
+        {/* Pinned List Section (Firm Personnel Only) */}
+        {!isCollapsed && !isClientRole && (
           <div className="pt-4 mt-3 border-t border-[#262838]">
             <div className="px-3 py-1 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
               <span className="flex items-center space-x-1.5">
@@ -516,27 +539,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Bottom Tenant Switcher & Onboard Button */}
+      {/* Bottom Active Firm / Multi-Tenant Switcher */}
       <div className="p-3 border-t border-[#262838] bg-[#14151F] space-y-2">
         {!isCollapsed ? (
           <>
-            {/* Quick Tenant Switcher Dropdown */}
             <div className="relative">
-              <button
-                onClick={() => setShowTenantMenu(!showTenantMenu)}
-                className="w-full flex items-center justify-between text-left p-2 rounded-md bg-[#202230] hover:bg-[#282a3d] text-xs text-white border border-[#2d3044] transition-colors"
-              >
-                <div className="flex items-center space-x-2 truncate">
+              {tenants.length > 1 ? (
+                <button
+                  onClick={() => setShowTenantMenu(!showTenantMenu)}
+                  className="w-full flex items-center justify-between text-left p-2 rounded-md bg-[#202230] hover:bg-[#282a3d] text-xs text-white border border-[#2d3044] transition-colors"
+                >
+                  <div className="flex items-center space-x-2 truncate">
+                    <Building2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                    <span className="truncate font-medium">{currentTenant.firmName}</span>
+                  </div>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                </button>
+              ) : (
+                <div className="w-full flex items-center space-x-2 text-left p-2 rounded-md bg-[#202230] text-xs text-white border border-[#2d3044]">
                   <Building2 className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
                   <span className="truncate font-medium">{currentTenant.firmName}</span>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-              </button>
+              )}
 
-              {showTenantMenu && (
+              {showTenantMenu && tenants.length > 1 && (
                 <div className="absolute bottom-full mb-2 left-0 w-full bg-[#1b1c29] text-white rounded-lg shadow-2xl p-1.5 border border-[#2d3044] z-50 text-xs space-y-1 animate-in fade-in">
                   <div className="text-[10px] font-bold text-slate-400 px-2 py-1 uppercase tracking-wider">
-                    Select Law Firm (RLS Isolated)
+                    Select Law Firm (Isolated)
                   </div>
                   {tenants.map((t) => (
                     <button

@@ -50,6 +50,7 @@ import {
 } from 'recharts';
 import { Tenant, User as UserType, Matter, TrustTransaction, TimeEntry } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { auth } from '../firebase';
 
 interface DashboardOverviewProps {
   tenant: Tenant;
@@ -186,17 +187,23 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const [chatMessages, setChatMessages] = useState<AssistantMessage[]>([]);
   const [inputChatText, setInputChatText] = useState('');
 
+  const isClientRole = currentUser.role === 'Client';
+  const todoStorageKey = `vanotechies_todo_items_${tenant.id}_${currentUser.id}`;
+
   const getDirectClientAnswer = (prompt: string): string => {
     const lower = prompt.toLowerCase();
     if (lower.includes('escrow') || lower.includes('trust')) {
       return 'A client trust account holds client trust funds segregated from operating funds. Monthly three-way reconciliation requires the bank statement, cash ledger, and the total of all client subledgers to match identically.';
     }
     if (lower.includes('case') || lower.includes('matter') || lower.includes('docket')) {
-      return `Current active matters include:
-• Lucy vs James Custody (Family Division)
-• NOVA3 Land Dispute (Commercial Division)
-• Apex & Sterling Merger (Corporate Advisory)
-• Kiprop Estate Succession (Probate & Administration)`;
+      if (matters.length === 0) {
+        return `No active matters are currently assigned to your view in ${tenant.firmName}.`;
+      }
+      const preview = matters
+        .slice(0, 5)
+        .map((m) => `• ${m.title} (${m.matterNumber} — ${m.status})`)
+        .join('\n');
+      return `Your accessible matters in ${tenant.firmName}:\n${preview}`;
     }
     if (lower.includes('ledes') || lower.includes('bill') || lower.includes('invoice')) {
       return 'LEDES 1998B utilizes UTBMS standardized activity codes (e.g., A100 for research, A103 for document drafting, A106 for court appearances) for electronic legal billing.';
@@ -207,7 +214,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 2. Irreparable injury not compensable by damages.
 3. Balance of convenience favoring the preservation of status quo.`;
     }
-    return `All related dockets, filings, and practice rules are verified and up to date for ${tenant.firmName}.`;
+    return `All accessible dockets and workspace records are verified for ${tenant.firmName}.`;
   };
 
   interface ToDoItem {
@@ -218,25 +225,33 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     done: boolean;
   }
 
-  // To-Do list state with localStorage persistence
+  // To-Do list state with tenant & user scoped localStorage persistence
   const [toDoItems, setToDoItems] = useState<ToDoItem[]>(() => {
     try {
-      const saved = localStorage.getItem('vanotechies_todo_items');
+      const saved = localStorage.getItem(todoStorageKey);
       if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return [
-      { id: 1, text: 'File notice of motion for NOVA3 land grabbing', status: 'In Progress', endDate: '02.15.2025', done: false },
-      { id: 2, text: 'Reconcile client trust escrow subledgers for ABSA', status: 'Pending', endDate: '02.20.2025', done: false },
-      { id: 3, text: 'Prepare mediation dossier for Lucy vs James custody', status: 'Completed', endDate: '02.05.2025', done: true },
-      { id: 4, text: 'Transmit LEDES 1998B invoice batch to insurance carrier', status: 'In Progress', endDate: '02.28.2025', done: false },
-    ];
+    } catch {
+      // Ignore storage read issues
+    }
+    return [];
   });
 
   useEffect(() => {
     try {
-      localStorage.setItem('vanotechies_todo_items', JSON.stringify(toDoItems));
-    } catch (e) {}
-  }, [toDoItems]);
+      const saved = localStorage.getItem(todoStorageKey);
+      setToDoItems(saved ? JSON.parse(saved) : []);
+    } catch {
+      setToDoItems([]);
+    }
+  }, [todoStorageKey]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(todoStorageKey, JSON.stringify(toDoItems));
+    } catch {
+      // Ignore storage write issues
+    }
+  }, [toDoItems, todoStorageKey]);
 
   useEffect(() => {
     if (showChatModal) {
@@ -261,9 +276,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     setIsThinking(true);
 
     try {
+      const idToken = auth.currentUser ? await auth.currentUser.getIdToken() : '';
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (idToken) {
+        headers.Authorization = `Bearer ${idToken}`;
+      }
+
       const res = await fetch('/api/ai/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           message: promptToSend,
           chatHistory: chatMessages.slice(-8).map((m) => ({
@@ -284,7 +305,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       };
 
       setChatMessages((prev) => [...prev, botMessage]);
-    } catch (err) {
+    } catch {
       const botMessage: AssistantMessage = {
         id: `bot-${Date.now()}`,
         sender: 'bot',
@@ -384,18 +405,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     );
   };
 
-  // Cases List (Screenshot 390)
-  const myCasesList = [
-    { id: 'mat_lucy_james', name: 'Lucy vs James custody', endDate: '02.05.2025', isOverdue: true },
-    { id: 'mat_nova3_land', name: 'NOVA3 land grabbing', endDate: '02.05.2025', isOverdue: true },
-    { id: 'mat_julius_emily', name: 'Julius vs Emily custody', endDate: '02.11.2025', isOverdue: true },
-    { id: 'mat_abigael_charles', name: 'Abigael vs charles', endDate: '02.20.2025', isOverdue: true },
-    { id: 'mat_radol_lenana', name: 'RADOL LENANA possession', endDate: '04.11.2025', isOverdue: true },
-    { id: 'mat_rahima_nelson', name: 'Rahima vs Nelson', endDate: '04.11.2025', isOverdue: true },
-    { id: 'mat_g_ombui', name: 'G vs Ombui', endDate: '02.11.2025', isOverdue: true },
-    { id: 'mat_muthaiga_residency', name: 'MUTHAIGA RESIDENCY pollution', endDate: '02.18.2025', isOverdue: true },
-    { id: 'mat_batu_batu', name: 'BATU BATU 1 succession', endDate: '02.05.2025', isOverdue: true },
-  ];
+  // Cases List derived strictly from tenant & client-scoped matters
+  const myCasesList = matters.slice(0, 9).map((m) => ({
+    id: m.id,
+    name: m.title,
+    endDate: m.openedDate,
+    isOverdue: m.status === 'Pending Conflict Clearance',
+  }));
 
   // Recently Paid Invoices (Screenshot 392)
   const recentlyPaidInvoices = [
@@ -561,6 +577,110 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     { month: 'Nov', payments: 8000 },
     { month: 'Dec', payments: 9500 },
   ];
+
+  if (isClientRole) {
+    const clientTrustTotal = matters.reduce((sum, m) => sum + (Number(m.trustBalance) || 0), 0);
+    return (
+      <div className="space-y-5 pb-12 select-none text-slate-800">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-2 border-b border-slate-200/80 gap-3">
+          <div className="flex items-center space-x-2">
+            <h1 className="text-xl font-bold text-slate-900 tracking-tight font-sans">
+              Client Portal
+            </h1>
+            <span className="text-xs text-slate-400 font-mono hidden md:inline">
+              / {tenant.firmName}
+            </span>
+          </div>
+          <div className="text-slate-600 font-medium text-xs sm:text-right">
+            <span>{currentDateTime}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+            <div className="text-[11px] text-slate-500 font-semibold uppercase">Your Active Matters</div>
+            <div className="text-2xl font-bold text-slate-900 font-mono mt-1">{matters.length}</div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs">
+            <div className="text-[11px] text-slate-500 font-semibold uppercase">Your Trust Escrow Balance</div>
+            <div className="text-2xl font-bold text-emerald-700 font-mono mt-1">{fmt(clientTrustTotal)}</div>
+          </div>
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-2xs flex items-center justify-between">
+            <div>
+              <div className="text-[11px] text-slate-500 font-semibold uppercase">Client Documents</div>
+              <div className="text-xs text-slate-600 mt-1">View your uploaded & shared files</div>
+            </div>
+            <button
+              onClick={() => onNavigate('documents-files')}
+              className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-bold"
+            >
+              Open Vault
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900 tracking-tight">Your Matters</h2>
+              <button
+                onClick={() => onNavigate('cases')}
+                className="text-[11px] text-cyan-600 hover:text-cyan-700 font-medium"
+              >
+                View all
+              </button>
+            </div>
+            {myCasesList.length === 0 ? (
+              <div className="p-6 text-center text-xs text-slate-500">
+                No matters assigned to your client account yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs text-left">
+                  <thead className="bg-[#FAFBFD] text-slate-500 font-bold border-b border-slate-100">
+                    <tr>
+                      <th className="py-2.5 px-4 font-semibold">Case Name</th>
+                      <th className="py-2.5 px-4 font-semibold text-right">Opened</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {myCasesList.map((c) => {
+                      const matchedMatter = matters.find((m) => m.id === c.id);
+                      return (
+                        <tr
+                          key={c.id}
+                          onClick={() => matchedMatter && setSelectedMatterForModal(matchedMatter)}
+                          className="hover:bg-slate-50/80 cursor-pointer transition-colors"
+                        >
+                          <td className="py-2.5 px-4 font-medium text-slate-900">{c.name}</td>
+                          <td className="py-2.5 px-4 text-right font-mono text-slate-600 text-xs">{c.endDate}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-white rounded-lg border border-slate-200 border-t-2 border-t-cyan-500 shadow-2xs p-4 space-y-3">
+            <h2 className="text-sm font-bold text-slate-900 tracking-tight">Firm Announcements</h2>
+            <div className="space-y-2.5 text-xs">
+              {announcements.map((ann) => (
+                <div key={ann.id} className="p-3 bg-slate-50 rounded-md border border-slate-100">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-900 text-xs">{ann.title}</span>
+                    <span className="text-[10px] text-slate-400 font-mono">{ann.date}</span>
+                  </div>
+                  <p className="text-slate-600 text-xs mt-1 leading-relaxed">{ann.content}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 pb-12 select-none text-slate-800">
@@ -1843,15 +1963,17 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 >
                   Close
                 </button>
-                <button
-                  onClick={() => {
-                    setSelectedMatterForModal(null);
-                    onNavigate('trust');
-                  }}
-                  className="px-3.5 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-lg shadow-2xs"
-                >
-                  Open Trust Ledger
-                </button>
+                {!isClientRole && (
+                  <button
+                    onClick={() => {
+                      setSelectedMatterForModal(null);
+                      onNavigate('trust');
+                    }}
+                    className="px-3.5 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white font-bold rounded-lg shadow-2xs"
+                  >
+                    Open Trust Ledger
+                  </button>
+                )}
               </div>
             </div>
           </div>

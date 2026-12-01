@@ -131,6 +131,7 @@ export interface Matter {
   practiceArea: string;
   clientId: string;
   clientName: string;
+  clientEmail?: string;
   status: 'Active' | 'Pending Conflict Clearance' | 'Closed' | 'Settled';
   assignedCounsel: Array<{ id: string; name: string; role: UserRole }>;
   parties: Party[];
@@ -175,6 +176,7 @@ export interface TimeEntry {
   description: string;
   status: 'unbilled' | 'invoiced' | 'paid';
   invoiceId?: string;
+  clientEmail?: string;
 }
 
 export interface Invoice {
@@ -209,6 +211,7 @@ export interface TrustTransaction {
   referenceNumber: string;
   authorizedBy: string;
   invoiceId?: string;
+  clientEmail?: string;
 }
 
 export interface CaseTask {
@@ -294,7 +297,7 @@ export interface SmartDocFile {
   matterNumber: string;
   clientName: string;
   category: 'Pleadings & Motions' | 'Contracts & Agreements' | 'Discovery & Evidence' | 'Retainers & Escrow' | 'Invoices & Billing' | 'Court Orders & Judgments' | 'Internal Memos';
-  fileType: 'pdf' | 'docx' | 'txt' | 'scan' | 'xlsx';
+  fileType: 'pdf' | 'docx' | 'txt' | 'scan' | 'xlsx' | string;
   sizeBytes: number;
   currentVersion: string;
   lastModified: string;
@@ -305,6 +308,15 @@ export interface SmartDocFile {
   content: string;
   tags: string[];
   isStarred?: boolean;
+  folderPath?: string;
+  itemType?: 'file' | 'folder';
+  mimeType?: string;
+  dataUrl?: string;
+  isChunked?: boolean;
+  chunkCount?: number;
+  chunkIds?: string[];
+  chunkTarget?: 'dataUrl' | 'content';
+  clientEmail?: string;
 }
 
 export interface AICoCounselMessage {
@@ -640,6 +652,7 @@ export interface CRMMailboxMessage {
   id: string;
   tenantId: string;
   folder: 'inbox' | 'sent' | 'drafts' | 'starred' | 'archive' | 'trash';
+  previousFolder?: 'inbox' | 'sent' | 'drafts';
   sender: { name: string; email: string };
   recipient: { name: string; email: string };
   subject: string;
@@ -648,11 +661,33 @@ export interface CRMMailboxMessage {
   matterNumber?: string;
   matterTitle?: string;
   clientName?: string;
+  clientEmail?: string;
   isRead: boolean;
   isStarred: boolean;
   hasAttachments: boolean;
   attachmentNames?: string[];
   privileged: boolean;
+  deliveryStatus?: 'Sent' | 'Delivered' | 'Archived Only' | 'Failed' | 'Draft' | 'Received';
+  deliveryProvider?: string;
+  providerMessageId?: string;
+  deliveryError?: string;
+}
+
+export interface CRMWhatsAppMessage {
+  id: string;
+  tenantId: string;
+  clientId: string;
+  clientName: string;
+  clientPhone: string;
+  sender: 'firm' | 'client';
+  text: string;
+  time: string;
+  createdAt: string;
+  matterNumber?: string;
+  deliveryStatus?: 'Sent' | 'Delivered' | 'Archived Only' | 'Failed' | 'Received';
+  deliveryProvider?: string;
+  providerMessageId?: string;
+  deliveryError?: string;
 }
 
 export interface CRMCampaign {

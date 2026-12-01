@@ -9,16 +9,29 @@ import { TopHeader } from './components/TopHeader';
 import { TrustEngine } from './services/trustEngine';
 import { LoadingOrbFallback } from './components/LoadingOrbFallback';
 import type { CaseManagementTab } from './components/CaseManagementSuite';
+import { useFirebase } from './context/FirebaseContext';
+import {
+  subscribeTenantMatters,
+  subscribeTenantTrustTransactions,
+  subscribeTenantTimeEntries,
+  createMatterInFirestore,
+  updateMatterInFirestore,
+  recordTrustTransactionInFirestore,
+  createTimeEntryInFirestore,
+  provisionIsolatedTenantWorkspace,
+  extractFirebaseRecoveryParams,
+  type ParsedRecoveryParams,
+} from './services/firestoreTenantService';
 
 // Lazy Loaded Top-Level Feature Modules with Code Splitting
 const TenantAuthView = lazy(() =>
   import('./components/TenantAuthView').then((m) => ({ default: m.TenantAuthView }))
 );
+const AuthActionModal = lazy(() =>
+  import('./components/Auth/AuthActionModal').then((m) => ({ default: m.AuthActionModal }))
+);
 const DashboardOverview = lazy(() =>
   import('./components/DashboardOverview').then((m) => ({ default: m.DashboardOverview }))
-);
-const MatterManagement = lazy(() =>
-  import('./components/MatterManagement').then((m) => ({ default: m.MatterManagement }))
 );
 const CaseManagementSuite = lazy(() =>
   import('./components/CaseManagementSuite').then((m) => ({ default: m.CaseManagementSuite }))
@@ -38,11 +51,11 @@ const CRMSuite = lazy(() =>
 const BackupDatabaseView = lazy(() =>
   import('./components/BackupDatabaseView').then((m) => ({ default: m.BackupDatabaseView }))
 );
-const CodeAndSchemaViewer = lazy(() =>
-  import('./components/CodeAndSchemaViewer').then((m) => ({ default: m.CodeAndSchemaViewer }))
-);
 const ScalingEngineView = lazy(() =>
   import('./components/ScalingEngineView').then((m) => ({ default: m.ScalingEngineView }))
+);
+const ClientAccessManager = lazy(() =>
+  import('./components/ClientAccessManager').then((m) => ({ default: m.ClientAccessManager }))
 );
 const ZeroTouchOnboardingModal = lazy(() =>
   import('./components/ZeroTouchOnboardingModal').then((m) => ({ default: m.ZeroTouchOnboardingModal }))
@@ -52,43 +65,208 @@ const NewMatterModal = lazy(() =>
 );
 
 export default function App() {
-  // Master State (Initial: Geo-Masters Surveyors)
-  const [tenants, setTenants] = useState<Tenant[]>(MOCK_TENANTS);
-  const [currentTenant, setCurrentTenant] = useState<Tenant>(MOCK_TENANTS[0]);
+  const {
+    firebaseUser,
+    authReady,
+    isPlatformOwner,
+    cloudTenants,
+    activeTenantId,
+    userRole,
+    isCloudLoading,
+    accessStatus,
+    signOutFirebase,
+    reloadFirebaseUser,
+    selectCloudTenant,
+    refreshCloudTenants,
+  } = useFirebase();
 
-  // Current Users for the Active Tenant
-  const tenantUsers = MOCK_USERS[currentTenant.id] || MOCK_USERS['ten_geomasters_kenya'] || [];
-  const [currentUser, setCurrentUser] = useState<User>(tenantUsers[0]);
+  // Offline Sandbox Fallback State
+  const [isSandboxPreview, setIsSandboxPreview] = useState<boolean>(false);
+  const [sandboxTenants, setSandboxTenants] = useState<Tenant[]>(MOCK_TENANTS);
+  const [sandboxTenant, setSandboxTenant] = useState<Tenant>(MOCK_TENANTS[0]);
+  const sandboxUsers = MOCK_USERS[sandboxTenant.id] || MOCK_USERS['ten_vano_law'] || [];
+  const [sandboxUser, setSandboxUser] = useState<User>(sandboxUsers[0]);
+  const [sandboxMatters, setSandboxMatters] = useState<Matter[]>(MOCK_MATTERS);
+  const [sandboxTransactions, setSandboxTransactions] = useState<TrustTransaction[]>(MOCK_TRUST_TRANSACTIONS);
+  const [sandboxTimeEntries, setSandboxTimeEntries] = useState<TimeEntry[]>(MOCK_TIME_ENTRIES);
 
-  // Matters for active tenant (simulating RLS filtering: tenant_id = app.current_tenant_id)
-  const [allMatters, setAllMatters] = useState<Matter[]>(MOCK_MATTERS);
-  const currentTenantMatters = allMatters.filter((m) => m.tenantId === currentTenant.id);
-  const [selectedMatter, setSelectedMatter] = useState<Matter | null>(currentTenantMatters[0] || null);
+  // Cloud Firestore Live Tenant State
+  const [cloudMatters, setCloudMatters] = useState<Matter[]>([]);
+  const [cloudTransactions, setCloudTransactions] = useState<TrustTransaction[]>([]);
+  const [cloudTimeEntries, setCloudTimeEntries] = useState<TimeEntry[]>([]);
 
-  // Ledgers for active tenant
-  const [allTransactions, setAllTransactions] = useState<TrustTransaction[]>(MOCK_TRUST_TRANSACTIONS);
-  const currentTenantTransactions = allTransactions.filter((tx) => tx.tenantId === currentTenant.id);
+  const activeCloudTenant =
+    cloudTenants.find((t) => t.id === activeTenantId) || cloudTenants[0] || null;
+  const isCloudMode = Boolean(authReady && firebaseUser && activeCloudTenant);
 
-  // Time entries for active tenant
-  const [allTimeEntries, setAllTimeEntries] = useState<TimeEntry[]>(MOCK_TIME_ENTRIES);
-  const currentTenantTimeEntries = allTimeEntries.filter((te) => te.tenantId === currentTenant.id);
+  const tenants = isCloudMode ? cloudTenants : sandboxTenants;
+  const currentTenant = isCloudMode && activeCloudTenant ? activeCloudTenant : sandboxTenant;
 
-  // Active View Tab (matches Screenshot 388)
-  const [currentTab, setCurrentTab] = useState<string>('dashboard');
+  const currentUser: User =
+    isCloudMode && firebaseUser && activeCloudTenant
+      ? {
+          id: firebaseUser.uid,
+          tenantId: activeCloudTenant.id,
+          name:
+            firebaseUser.displayName ||
+            firebaseUser.email?.split('@')[0] ||
+            'Authorized Counsel',
+          email: firebaseUser.email || '',
+          role: userRole || 'Admin',
+          isActive: true,
+        }
+      : sandboxUser;
+
+  const isClientRole = currentUser.role === 'Client' && !isPlatformOwner;
+  const canAccessAdminSettings = isPlatformOwner || currentUser.role === 'Admin';
+
+  const currentTenantMatters = isCloudMode
+    ? cloudMatters
+    : sandboxMatters.filter((m) => m.tenantId === sandboxTenant.id);
+
+  const currentTenantTransactions = isCloudMode
+    ? cloudTransactions
+    : sandboxTransactions.filter((tx) => tx.tenantId === sandboxTenant.id);
+
+  const currentTenantTimeEntries = isCloudMode
+    ? cloudTimeEntries
+    : sandboxTimeEntries.filter((te) => te.tenantId === sandboxTenant.id);
+
+  const [selectedMatter, setSelectedMatter] = useState<Matter | null>(
+    currentTenantMatters[0] || null
+  );
+
+  // Active View Tab & Incoming Firebase Recovery Link Action
+  const [pendingRecoveryAction, setPendingRecoveryAction] = useState<ParsedRecoveryParams | null>(
+    () => {
+      if (typeof window === 'undefined') return null;
+      return extractFirebaseRecoveryParams(window.location.href);
+    }
+  );
+  const [currentTab, setCurrentTab] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const sp = new URLSearchParams(window.location.search);
+      if (sp.get('tab') === 'finance' || sp.get('vault') === 'finance') {
+        return 'finance-sales';
+      }
+    }
+    return 'dashboard';
+  });
   const [isAuthView, setIsAuthView] = useState<boolean>(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+
+  const clearRecoveryQueryParams = () => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    ['mode', 'oobCode', 'apiKey', 'continueUrl', 'lang', 'vault', 'tab'].forEach((k) =>
+      url.searchParams.delete(k)
+    );
+    window.history.replaceState({}, '', url.toString());
+  };
+
+  // Immediately strip sensitive one-time recovery params from address bar / history
+  useEffect(() => {
+    if (pendingRecoveryAction) {
+      clearRecoveryQueryParams();
+    }
+  }, [pendingRecoveryAction]);
 
   // Modals
   const [showNewMatterModal, setShowNewMatterModal] = useState<boolean>(false);
   const [showOnboardingModal, setShowOnboardingModal] = useState<boolean>(false);
 
-  // Finance Docket Authorization State (ABA Rule 1.15 & Security Lock)
+  // Finance Docket Authorization State
   const [isFinanceUnlocked, setIsFinanceUnlocked] = useState<boolean>(false);
   const [authorizedFinancePersonnel, setAuthorizedFinancePersonnel] = useState<{
     email: string;
     name: string;
     role: string;
   } | null>(null);
+
+  // Redirect unauthorized roles away from restricted admin/staff routes
+  useEffect(() => {
+    const isRestrictedForClient =
+      currentTab.startsWith('crm') ||
+      currentTab === 'clients' ||
+      currentTab === 'mailbox' ||
+      currentTab === 'leads' ||
+      currentTab.startsWith('finance') ||
+      currentTab === 'sales' ||
+      currentTab === 'transactions' ||
+      currentTab === 'books' ||
+      currentTab === 'wip' ||
+      currentTab === 'kpis' ||
+      currentTab === 'trust' ||
+      currentTab === 'billing' ||
+      currentTab.startsWith('settings') ||
+      currentTab === 'scaling' ||
+      currentTab === 'client_access';
+
+    if (isClientRole && isRestrictedForClient) {
+      setCurrentTab('dashboard');
+      return;
+    }
+    if (!canAccessAdminSettings && currentTab.startsWith('settings')) {
+      setCurrentTab('dashboard');
+      return;
+    }
+    if (!isPlatformOwner && (currentTab === 'scaling' || currentTab === 'client_access')) {
+      setCurrentTab('dashboard');
+      return;
+    }
+    if (currentTab === 'code') {
+      setCurrentTab('dashboard');
+    }
+  }, [currentTab, isClientRole, canAccessAdminSettings, isPlatformOwner]);
+
+  // Subscribe to Firestore tenant-isolated collections whenever authenticated & tenant is active
+  useEffect(() => {
+    if (!authReady || !firebaseUser || !activeCloudTenant) {
+      setCloudMatters([]);
+      setCloudTransactions([]);
+      setCloudTimeEntries([]);
+      return;
+    }
+
+    const accessScope = {
+      role: userRole || 'Admin',
+      uid: firebaseUser.uid,
+      email: firebaseUser.email || '',
+      isPlatformOwner,
+    };
+
+    const unsubMatters = subscribeTenantMatters(
+      activeCloudTenant.id,
+      (list) => {
+        setCloudMatters(list);
+        setSelectedMatter((prev) => {
+          if (prev && list.some((m) => m.id === prev.id)) {
+            return list.find((m) => m.id === prev.id) || list[0] || null;
+          }
+          return list[0] || null;
+        });
+      },
+      accessScope
+    );
+
+    const unsubTx = subscribeTenantTrustTransactions(
+      activeCloudTenant.id,
+      setCloudTransactions,
+      accessScope
+    );
+
+    const unsubTime = subscribeTenantTimeEntries(
+      activeCloudTenant.id,
+      setCloudTimeEntries,
+      accessScope
+    );
+
+    return () => {
+      unsubMatters();
+      unsubTx();
+      unsubTime();
+    };
+  }, [authReady, firebaseUser, activeCloudTenant?.id, userRole, isPlatformOwner]);
 
   // Apply dynamic CSS variables whenever tenant changes
   useEffect(() => {
@@ -108,24 +286,41 @@ export default function App() {
 
   // Switch Tenant
   const handleSelectTenant = (tenant: Tenant) => {
-    setCurrentTenant(tenant);
-    const newUsers = MOCK_USERS[tenant.id] || [];
-    if (newUsers.length > 0) {
-      setCurrentUser(newUsers[0]);
+    if (isCloudMode) {
+      void selectCloudTenant(tenant.id);
+    } else {
+      setSandboxTenant(tenant);
+      const newUsers = MOCK_USERS[tenant.id] || [];
+      if (newUsers.length > 0) {
+        setSandboxUser(newUsers[0]);
+      }
+      const tenantFirstMatter = sandboxMatters.find((m) => m.tenantId === tenant.id) || null;
+      setSelectedMatter(tenantFirstMatter);
     }
-    const tenantFirstMatter = allMatters.find((m) => m.tenantId === tenant.id) || null;
-    setSelectedMatter(tenantFirstMatter);
-    // Securely lock the finance docket on tenant switch
     setIsFinanceUnlocked(false);
     setAuthorizedFinancePersonnel(null);
   };
 
   // Add Time Entry Handler
   const handleAddTimeEntry = (newEntry: TimeEntry) => {
-    setAllTimeEntries((prev) => [newEntry, ...prev]);
+    if (isCloudMode && firebaseUser && activeCloudTenant) {
+      const targetMatter = cloudMatters.find((m) => m.id === newEntry.matterId);
+      const updatedWIP = (targetMatter?.unbilledWIP || 0) + newEntry.amount;
+      void createTimeEntryInFirestore(
+        activeCloudTenant.id,
+        firebaseUser.uid,
+        {
+          ...newEntry,
+          tenantId: activeCloudTenant.id,
+          clientEmail: targetMatter?.clientEmail || newEntry.clientEmail,
+        },
+        updatedWIP
+      );
+      return;
+    }
 
-    // Update WIP for target matter
-    setAllMatters((prev) =>
+    setSandboxTimeEntries((prev) => [newEntry, ...prev]);
+    setSandboxMatters((prev) =>
       prev.map((m) =>
         m.id === newEntry.matterId ? { ...m, unbilledWIP: m.unbilledWIP + newEntry.amount } : m
       )
@@ -149,10 +344,23 @@ export default function App() {
       refNumber
     );
 
-    setAllTransactions((prev) => [result.transaction, ...prev]);
+    if (isCloudMode && firebaseUser && activeCloudTenant) {
+      void recordTrustTransactionInFirestore(
+        activeCloudTenant.id,
+        firebaseUser.uid,
+        {
+          ...result.transaction,
+          tenantId: activeCloudTenant.id,
+          clientEmail: matter.clientEmail,
+        },
+        result.newTrustBalance,
+        result.newOperatingBalance
+      );
+      return;
+    }
 
-    // Update matter balances
-    setAllMatters((prev) =>
+    setSandboxTransactions((prev) => [result.transaction, ...prev]);
+    setSandboxMatters((prev) =>
       prev.map((m) =>
         m.id === matter.id
           ? {
@@ -166,8 +374,18 @@ export default function App() {
   };
 
   // Partner Conflict Clearance Handler
-  const handleClearConflict = (matterId: string, partnerNotes?: string) => {
-    setAllMatters((prev) =>
+  const handleClearConflict = (matterId: string) => {
+    if (isCloudMode && activeCloudTenant) {
+      void updateMatterInFirestore(activeCloudTenant.id, matterId, {
+        status: 'Active',
+        conflictStatus: 'Cleared',
+        conflictClearedBy: `${currentUser.name} (${currentUser.role})`,
+        conflictClearedAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    setSandboxMatters((prev) =>
       prev.map((m) =>
         m.id === matterId
           ? {
@@ -184,74 +402,191 @@ export default function App() {
 
   // New Matter Creation Handler
   const handleSaveMatter = (newMatter: Matter) => {
-    setAllMatters((prev) => [newMatter, ...prev]);
-    setSelectedMatter(newMatter);
-    if (newMatter.trustBalance > 0) {
-      // Record initial trust deposit
-      const initialTx: TrustTransaction = {
-        id: `tx_${Date.now()}`,
-        tenantId: currentTenant.id,
-        matterId: newMatter.id,
-        matterNumber: newMatter.matterNumber,
-        clientName: newMatter.clientName,
-        date: new Date().toISOString(),
-        amount: newMatter.trustBalance,
-        type: 'TRUST_DEPOSIT',
-        debitAccount: 'CLIENT_TRUST_BANK',
-        creditAccount: 'CLIENT_TRUST_LIABILITY',
-        description: 'Initial Retainer Deposit per Engagement Agreement',
-        referenceNumber: `WIRE-INIT-${Math.floor(100000 + Math.random() * 900000)}`,
-        authorizedBy: `${currentUser.name} (${currentUser.role})`,
-      };
-      setAllTransactions((prev) => [initialTx, ...prev]);
+    const resolvedClientEmail =
+      isClientRole && currentUser.email
+        ? currentUser.email.toLowerCase()
+        : newMatter.clientEmail?.trim().toLowerCase() || undefined;
+    const matterWithClientEmail: Matter = {
+      ...newMatter,
+      clientEmail: resolvedClientEmail,
+    };
+
+    const initialTx: TrustTransaction | undefined =
+      matterWithClientEmail.trustBalance > 0
+        ? {
+            id: `tx_${Date.now()}`,
+            tenantId: currentTenant.id,
+            matterId: matterWithClientEmail.id,
+            matterNumber: matterWithClientEmail.matterNumber,
+            clientName: matterWithClientEmail.clientName,
+            clientEmail: resolvedClientEmail,
+            date: new Date().toISOString(),
+            amount: matterWithClientEmail.trustBalance,
+            type: 'TRUST_DEPOSIT',
+            debitAccount: 'CLIENT_TRUST_BANK',
+            creditAccount: 'CLIENT_TRUST_LIABILITY',
+            description: 'Initial Retainer Deposit per Engagement Agreement',
+            referenceNumber: `WIRE-INIT-${Math.floor(100000 + Math.random() * 900000)}`,
+            authorizedBy: `${currentUser.name} (${currentUser.role})`,
+          }
+        : undefined;
+
+    if (isCloudMode && firebaseUser && activeCloudTenant) {
+      void createMatterInFirestore(
+        activeCloudTenant.id,
+        firebaseUser.uid,
+        { ...matterWithClientEmail, tenantId: activeCloudTenant.id },
+        initialTx
+      );
+      setSelectedMatter(matterWithClientEmail);
+      return;
+    }
+
+    setSandboxMatters((prev) => [matterWithClientEmail, ...prev]);
+    setSelectedMatter(matterWithClientEmail);
+    if (initialTx) {
+      setSandboxTransactions((prev) => [initialTx, ...prev]);
     }
   };
 
-  // Update Tenant Branding & Settings Handler
-  const handleUpdateTenant = (updatedTenant: Tenant) => {
-    setCurrentTenant(updatedTenant);
-    setTenants((prev) => prev.map((t) => (t.id === updatedTenant.id ? updatedTenant : t)));
-  };
-
   // Zero-Touch Tenant Provisioned Handler
-  const handleTenantProvisioned = (
+  const handleTenantProvisioned = async (
     newTenant: Tenant,
     adminUser: User,
     initialMatter: Matter,
     initialTransaction: TrustTransaction
   ) => {
-    setTenants((prev) => [newTenant, ...prev]);
-    setAllMatters((prev) => [initialMatter, ...prev]);
-    setAllTransactions((prev) => [initialTransaction, ...prev]);
+    if (firebaseUser) {
+      await provisionIsolatedTenantWorkspace({
+        firebaseUser,
+        firmName: newTenant.firmName,
+        slug: newTenant.slug,
+        tier: newTenant.tier,
+        barRegistrationNumber: newTenant.settings.barRegistrationNumber,
+        stateJurisdiction: newTenant.settings.stateJurisdiction,
+        customDomain: newTenant.customDomain,
+        primaryColor: newTenant.branding.primaryColor,
+        accentColor: newTenant.branding.accentColor,
+        seedInitialMatter: initialMatter,
+        seedInitialTransaction: initialTransaction,
+      });
+      await refreshCloudTenants();
+      setCurrentTab('scaling');
+      return;
+    }
+
+    setSandboxTenants((prev) => [newTenant, ...prev]);
+    setSandboxMatters((prev) => [initialMatter, ...prev]);
+    setSandboxTransactions((prev) => [initialTransaction, ...prev]);
     handleSelectTenant(newTenant);
-    setCurrentUser(adminUser);
+    setSandboxUser(adminUser);
     setCurrentTab('scaling');
   };
 
-  // If user requests authentication screen (Screenshot 387)
-  if (isAuthView) {
+  const handleSignOut = async () => {
+    setIsFinanceUnlocked(false);
+    setAuthorizedFinancePersonnel(null);
+    setIsSandboxPreview(false);
+    if (firebaseUser) {
+      await signOutFirebase();
+    }
+    setIsAuthView(true);
+  };
+
+  // Wait for Firebase Auth initialization
+  if (!authReady || (firebaseUser && isCloudLoading && accessStatus === 'loading')) {
     return (
-      <Suspense fallback={<LoadingOrbFallback message="Authenticating Law Firm Workspace..." state="breathing" fullScreen />}>
-        <TenantAuthView
-          tenant={currentTenant}
-          onLoginSuccess={(user) => {
-            setCurrentUser(user);
-            setIsAuthView(false);
-          }}
-          onSelectOtherTenant={(slug) => {
-            const t = tenants.find((item) => item.slug === slug);
-            if (t) handleSelectTenant(t);
-          }}
-          availableTenants={tenants}
-        />
-      </Suspense>
+      <LoadingOrbFallback
+        message="Connecting to Cloud Workspace..."
+        submessage="Verifying portal authorization and tenant isolation"
+        state="connecting"
+        fullScreen
+      />
     );
   }
 
-  // Primary Application Workspace (Screenshot 389)
+  // Strictly enforce verified & paid/authorized portal access before entering workspace
+  const shouldShowAuthScreen =
+    isAuthView ||
+    !firebaseUser ||
+    accessStatus !== 'authorized' ||
+    !activeCloudTenant;
+
+  const renderRecoveryModal = () =>
+    pendingRecoveryAction ? (
+      <Suspense fallback={null}>
+        <AuthActionModal
+          mode={pendingRecoveryAction.mode}
+          oobCode={pendingRecoveryAction.oobCode}
+          vault={pendingRecoveryAction.vault || 'portal'}
+          tenantId={activeCloudTenant?.id}
+          canManageFinanceAuth={
+            Boolean(firebaseUser) &&
+            accessStatus === 'authorized' &&
+            Boolean(activeCloudTenant) &&
+            (isPlatformOwner || userRole === 'Admin')
+          }
+          portalEmail={firebaseUser?.email || ''}
+          onComplete={({ mode, vault }) => {
+            setPendingRecoveryAction(null);
+            clearRecoveryQueryParams();
+            if (mode === 'verifyEmail' && firebaseUser) {
+              void reloadFirebaseUser();
+            }
+            if (vault === 'finance') {
+              setIsFinanceUnlocked(false);
+              setAuthorizedFinancePersonnel(null);
+              setCurrentTab('finance-sales');
+            } else if (mode === 'resetPassword' && firebaseUser) {
+              setIsFinanceUnlocked(false);
+              setAuthorizedFinancePersonnel(null);
+              void signOutFirebase();
+            }
+          }}
+          onDismiss={() => {
+            setPendingRecoveryAction(null);
+            clearRecoveryQueryParams();
+          }}
+        />
+      </Suspense>
+    ) : null;
+
+  if (shouldShowAuthScreen) {
+    return (
+      <>
+        <Suspense
+          fallback={
+            <LoadingOrbFallback
+              message="Authenticating Law Firm Workspace..."
+              state="breathing"
+              fullScreen
+            />
+          }
+        >
+          <TenantAuthView
+            tenant={currentTenant}
+            onLoginSuccess={(user) => {
+              if (!firebaseUser) {
+                setSandboxUser(user);
+              }
+              setIsAuthView(false);
+            }}
+            onSelectOtherTenant={(slug) => {
+              const t = tenants.find((item) => item.slug === slug);
+              if (t) handleSelectTenant(t);
+            }}
+            availableTenants={tenants}
+          />
+        </Suspense>
+        {renderRecoveryModal()}
+      </>
+    );
+  }
+
+  // Primary Application Workspace
   return (
     <div className="flex h-screen overflow-hidden bg-[#F0F2F5] font-sans text-slate-900 selection:bg-blue-100 selection:text-blue-900">
-      {/* Dark Cobalt Left Sidebar (Screenshot 389) */}
+      {renderRecoveryModal()}
       <Sidebar
         currentTenant={currentTenant}
         currentUser={currentUser}
@@ -260,15 +595,18 @@ export default function App() {
         onToggleAuthView={() => setIsAuthView(true)}
         tenants={tenants}
         onSelectTenant={handleSelectTenant}
-        onOpenOnboardingModal={() => setShowOnboardingModal(true)}
+        onOpenOnboardingModal={isPlatformOwner ? () => setShowOnboardingModal(true) : undefined}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         isFinanceUnlocked={isFinanceUnlocked}
+        isPlatformOwner={isPlatformOwner}
       />
 
-      {/* Main Content Pane (Screenshot 389) */}
-      <div className={`flex-1 flex flex-col h-screen overflow-hidden ${currentTab === 'calendar' ? 'bg-white' : 'bg-[#F0F2F5]'}`}>
-        {/* Top Header Bar matching Screenshot 389 */}
+      <div
+        className={`flex-1 flex flex-col h-screen overflow-hidden ${
+          currentTab === 'calendar' ? 'bg-white' : 'bg-[#F0F2F5]'
+        }`}
+      >
         <TopHeader
           currentTenant={currentTenant}
           currentUser={currentUser}
@@ -277,11 +615,15 @@ export default function App() {
           onToggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
           onOpenNewMatter={() => setShowNewMatterModal(true)}
           onToggleAuthView={() => setIsAuthView(true)}
+          onSignOut={() => void handleSignOut()}
           onOpenSearch={() => setCurrentTab('cases')}
         />
 
-        {/* Scrollable Work Area with Lazy-Loaded Suspense */}
-        <div className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto ${currentTab === 'calendar' ? 'bg-white' : ''}`}>
+        <div
+          className={`flex-1 overflow-y-auto p-4 sm:p-6 lg:p-7 max-w-[1600px] w-full mx-auto ${
+            currentTab === 'calendar' ? 'bg-white' : ''
+          }`}
+        >
           <Suspense
             fallback={
               <LoadingOrbFallback
@@ -290,7 +632,9 @@ export default function App() {
                     ? 'Loading Executive Dashboard...'
                     : currentTab === 'scaling'
                     ? 'Connecting to Scaling Fleet...'
-                    : currentTab.startsWith('finance') || currentTab === 'trust' || currentTab === 'billing'
+                    : currentTab.startsWith('finance') ||
+                      currentTab === 'trust' ||
+                      currentTab === 'billing'
                     ? 'Streaming Financial Hub & Ledgers...'
                     : currentTab.startsWith('documents')
                     ? 'Mounting SmartDocs & Cloud Vault...'
@@ -298,8 +642,6 @@ export default function App() {
                     ? 'Loading CRM & Client Directory...'
                     : currentTab.startsWith('settings')
                     ? 'Opening System Backup Utilities...'
-                    : currentTab === 'code'
-                    ? 'Compiling SQL & Architecture Artifacts...'
                     : 'Loading Case Management Workspace...'
                 }
                 submessage="Fast module hydration with dynamic code splitting"
@@ -314,8 +656,6 @@ export default function App() {
                     ? 'weaving'
                     : currentTab.startsWith('settings')
                     ? 'shaping'
-                    : currentTab === 'code'
-                    ? 'searching'
                     : 'solving'
                 }
                 size={64}
@@ -333,11 +673,11 @@ export default function App() {
                 onOpenNewMatter={() => setShowNewMatterModal(true)}
                 onOpenNewTimer={() => setCurrentTab('billing')}
                 onOpenNewTrustTx={() => setCurrentTab('trust')}
-                onOpenOnboardingModal={() => setShowOnboardingModal(true)}
+                onOpenOnboardingModal={isPlatformOwner ? () => setShowOnboardingModal(true) : undefined}
               />
             )}
 
-            {currentTab === 'scaling' && (
+            {currentTab === 'scaling' && isPlatformOwner && (
               <ScalingEngineView
                 currentTenant={currentTenant}
                 tenants={tenants}
@@ -361,82 +701,107 @@ export default function App() {
                     : (currentTab as CaseManagementTab)
                 }
                 onSubTabChange={(newSubTab) => setCurrentTab(newSubTab)}
+                isCloudMode={isCloudMode}
+                ownerUid={firebaseUser?.uid}
+                onCreateMatter={handleSaveMatter}
               />
             )}
 
-            {(currentTab.startsWith('finance') || currentTab === 'trust' || currentTab === 'billing' || currentTab === 'sales' || currentTab === 'transactions' || currentTab === 'books' || currentTab === 'wip' || currentTab === 'kpis') && (
-              <FinanceSuite
+            {!isClientRole && (currentTab === 'trust' || currentTab === 'billing') && (
+              <TimeAndBilling
                 tenant={currentTenant}
                 currentUser={currentUser}
                 matters={currentTenantMatters}
-                trustTransactions={currentTenantTransactions}
-                onProcessTrustTransaction={handleProcessTrustTransaction}
-                initialSubTab={
-                  currentTab.startsWith('finance-transactions') || currentTab === 'transactions'
-                    ? 'transactions'
-                    : currentTab.startsWith('finance-books') || currentTab === 'books'
-                    ? 'books'
-                    : 'sales'
-                }
-                initialSalesTab={
-                  currentTab === 'finance-sales-quotations'
-                    ? 'quotations'
-                    : currentTab === 'finance-sales-estimates'
-                    ? 'estimates'
-                    : currentTab === 'finance-sales-invoices' || currentTab === 'finance-sales'
-                    ? 'invoices'
-                    : currentTab === 'finance-sales-payments_received'
-                    ? 'payments_received'
-                    : currentTab === 'finance-sales-tax_rates'
-                    ? 'tax_rates'
-                    : 'invoices'
-                }
-                onSubTabChange={(subTab) => {
-                  const map: Record<string, string> = {
-                    sales: 'finance-sales',
-                    transactions: 'finance-transactions',
-                    books: 'finance-books',
-                  };
-                  setCurrentTab(map[subTab] || 'finance-sales');
-                }}
-                onSalesTabChange={(salesTab) => {
-                  setCurrentTab(`finance-sales-${salesTab}`);
-                }}
-                initialTransactionsTab={
-                  currentTab === 'finance-transactions-expense'
-                    ? 'expense'
-                    : currentTab === 'finance-transactions-deposit'
-                    ? 'deposit'
-                    : currentTab === 'finance-transactions-transfer'
-                    ? 'transfer'
-                    : currentTab === 'finance-transactions-report'
-                    ? 'report'
-                    : currentTab === 'finance-transactions-pnl_general'
-                    ? 'pnl_general'
-                    : currentTab === 'finance-transactions-pnl_summary'
-                    ? 'pnl_summary'
-                    : currentTab === 'finance-transactions-balance_sheet'
-                    ? 'balance_sheet'
-                    : currentTab === 'finance-transactions-bank_cash'
-                    ? 'bank_cash'
-                    : 'expense'
-                }
-                onTransactionsTabChange={(txTab) => {
-                  setCurrentTab(`finance-transactions-${txTab}`);
-                }}
-                isUnlocked={isFinanceUnlocked}
-                onUnlock={(user) => {
-                  setIsFinanceUnlocked(true);
-                  setAuthorizedFinancePersonnel(user);
-                }}
-                onLock={() => {
-                  setIsFinanceUnlocked(false);
-                  setAuthorizedFinancePersonnel(null);
-                }}
-                authorizedUser={authorizedFinancePersonnel}
-                onBackToDashboard={() => setCurrentTab('dashboard')}
+                timeEntries={currentTenantTimeEntries}
+                onAddTimeEntry={handleAddTimeEntry}
               />
             )}
+
+            {!isClientRole &&
+              (currentTab.startsWith('finance') ||
+                currentTab === 'sales' ||
+                currentTab === 'transactions' ||
+                currentTab === 'books' ||
+                currentTab === 'wip' ||
+                currentTab === 'kpis') && (
+                <FinanceSuite
+                  tenant={currentTenant}
+                  currentUser={currentUser}
+                  matters={currentTenantMatters}
+                  trustTransactions={currentTenantTransactions}
+                  onProcessTrustTransaction={handleProcessTrustTransaction}
+                  initialSubTab={
+                    currentTab.startsWith('finance-transactions') ||
+                    currentTab === 'transactions'
+                      ? 'transactions'
+                      : currentTab.startsWith('finance-books') ||
+                        currentTab === 'books'
+                      ? 'books'
+                      : 'sales'
+                  }
+                  initialSalesTab={
+                    currentTab === 'finance-sales-quotations'
+                      ? 'quotations'
+                      : currentTab === 'finance-sales-estimates'
+                      ? 'estimates'
+                      : currentTab === 'finance-sales-invoices' ||
+                        currentTab === 'finance-sales'
+                      ? 'invoices'
+                      : currentTab === 'finance-sales-payments_received'
+                      ? 'payments_received'
+                      : currentTab === 'finance-sales-tax_rates'
+                      ? 'tax_rates'
+                      : 'invoices'
+                  }
+                  onSubTabChange={(subTab) => {
+                    const map: Record<string, string> = {
+                      sales: 'finance-sales',
+                      transactions: 'finance-transactions',
+                      books: 'finance-books',
+                    };
+                    setCurrentTab(map[subTab] || 'finance-sales');
+                  }}
+                  onSalesTabChange={(salesTab) => {
+                    setCurrentTab(`finance-sales-${salesTab}`);
+                  }}
+                  initialTransactionsTab={
+                    currentTab === 'finance-transactions-expense'
+                      ? 'expense'
+                      : currentTab === 'finance-transactions-deposit'
+                      ? 'deposit'
+                      : currentTab === 'finance-transactions-transfer'
+                      ? 'transfer'
+                      : currentTab === 'finance-transactions-report'
+                      ? 'report'
+                      : currentTab === 'finance-transactions-pnl_general'
+                      ? 'pnl_general'
+                      : currentTab === 'finance-transactions-pnl_summary'
+                      ? 'pnl_summary'
+                      : currentTab === 'finance-transactions-balance_sheet'
+                      ? 'balance_sheet'
+                      : currentTab === 'finance-transactions-bank_cash'
+                      ? 'bank_cash'
+                      : 'expense'
+                  }
+                  onTransactionsTabChange={(txTab) => {
+                    setCurrentTab(`finance-transactions-${txTab}`);
+                  }}
+                  isUnlocked={isFinanceUnlocked}
+                  onUnlock={(user) => {
+                    setIsFinanceUnlocked(true);
+                    setAuthorizedFinancePersonnel(user);
+                  }}
+                  onLock={() => {
+                    setIsFinanceUnlocked(false);
+                    setAuthorizedFinancePersonnel(null);
+                  }}
+                  authorizedUser={authorizedFinancePersonnel}
+                  onBackToDashboard={() => setCurrentTab('dashboard')}
+                  isCloudMode={isCloudMode}
+                  ownerUid={firebaseUser?.uid}
+                  isPlatformOwner={isPlatformOwner}
+                />
+              )}
 
             {currentTab.startsWith('documents') && (
               <DocumentAssembly
@@ -444,9 +809,7 @@ export default function App() {
                 currentUser={currentUser}
                 matters={currentTenantMatters}
                 initialSubTab={
-                  currentTab === 'documents-templates'
-                    ? 'templates'
-                    : 'files'
+                  currentTab === 'documents-templates' ? 'templates' : 'files'
                 }
                 onSubTabChange={(subTab) => {
                   const map: Record<string, string> = {
@@ -455,48 +818,66 @@ export default function App() {
                   };
                   setCurrentTab(map[subTab] || 'documents-files');
                 }}
+                isCloudMode={isCloudMode}
+                ownerUid={firebaseUser?.uid}
+                isPlatformOwner={isPlatformOwner}
               />
             )}
 
-            {(currentTab.startsWith('crm') || currentTab === 'clients' || currentTab === 'mailbox' || currentTab === 'leads') && (
-              <CRMSuite
-                tenant={currentTenant}
-                currentUser={currentUser}
-                matters={currentTenantMatters}
-                initialSubTab={
-                  currentTab === 'crm-mailbox' || currentTab === 'mailbox'
-                    ? 'mailbox'
-                    : currentTab === 'crm-leads' || currentTab === 'leads'
-                    ? 'leads'
-                    : 'clients'
-                }
-                onSubTabChange={(subTab) => {
-                  const map: Record<string, string> = {
-                    clients: 'crm-clients',
-                    mailbox: 'crm-mailbox',
-                    leads: 'crm-leads',
-                  };
-                  setCurrentTab(map[subTab] || 'crm-clients');
-                }}
-              />
-            )}
+            {!isClientRole &&
+              (currentTab.startsWith('crm') ||
+                currentTab === 'clients' ||
+                currentTab === 'mailbox' ||
+                currentTab === 'leads') && (
+                <CRMSuite
+                  tenant={currentTenant}
+                  currentUser={currentUser}
+                  matters={currentTenantMatters}
+                  initialSubTab={
+                    currentTab === 'crm-mailbox' || currentTab === 'mailbox'
+                      ? 'mailbox'
+                      : currentTab === 'crm-leads' || currentTab === 'leads'
+                      ? 'leads'
+                      : 'clients'
+                  }
+                  onSubTabChange={(subTab) => {
+                    const map: Record<string, string> = {
+                      clients: 'crm-clients',
+                      mailbox: 'crm-mailbox',
+                      leads: 'crm-leads',
+                    };
+                    setCurrentTab(map[subTab] || 'crm-clients');
+                  }}
+                  isCloudMode={isCloudMode}
+                  ownerUid={firebaseUser?.uid}
+                  isPlatformOwner={isPlatformOwner}
+                />
+              )}
 
-            {currentTab.startsWith('settings') && (
+            {canAccessAdminSettings && currentTab.startsWith('settings') && (
               <BackupDatabaseView
                 tenant={currentTenant}
                 currentUser={currentUser}
                 onNavigateTab={(tab) => setCurrentTab(tab)}
-                matters={allMatters}
-                transactions={allTransactions}
-                timeEntries={allTimeEntries}
+                matters={currentTenantMatters}
+                transactions={currentTenantTransactions}
+                timeEntries={currentTenantTimeEntries}
               />
             )}
 
-            {currentTab === 'code' && <CodeAndSchemaViewer />}
+            {currentTab === 'client_access' && isPlatformOwner && (
+              <ClientAccessManager
+                tenants={tenants}
+                onRefreshTenants={refreshCloudTenants}
+                onSelectTenant={(t) => {
+                  handleSelectTenant(t);
+                  setCurrentTab('dashboard');
+                }}
+              />
+            )}
           </Suspense>
         </div>
 
-        {/* Bottom Persistent Status Bar */}
         <footer className="mt-auto px-6 py-4 border-t border-slate-300/40 bg-transparent flex items-center justify-between text-xs text-slate-500">
           <div className="text-[11px]">
             <span>© 2026 {currentTenant.firmName}</span>
@@ -504,9 +885,16 @@ export default function App() {
         </footer>
       </div>
 
-      {/* Zero-Touch Onboarding Modal */}
-      {showOnboardingModal && (
-        <Suspense fallback={<LoadingOrbFallback message="Launching Provisioning Engine..." state="working" fullScreen />}>
+      {showOnboardingModal && isPlatformOwner && (
+        <Suspense
+          fallback={
+            <LoadingOrbFallback
+              message="Launching Provisioning Engine..."
+              state="working"
+              fullScreen
+            />
+          }
+        >
           <ZeroTouchOnboardingModal
             isOpen={showOnboardingModal}
             onClose={() => setShowOnboardingModal(false)}
@@ -516,9 +904,16 @@ export default function App() {
         </Suspense>
       )}
 
-      {/* New Matter Modal */}
       {showNewMatterModal && (
-        <Suspense fallback={<LoadingOrbFallback message="Preparing Docket Intake..." state="solving" fullScreen />}>
+        <Suspense
+          fallback={
+            <LoadingOrbFallback
+              message="Preparing Docket Intake..."
+              state="solving"
+              fullScreen
+            />
+          }
+        >
           <NewMatterModal
             tenant={currentTenant}
             currentUser={currentUser}

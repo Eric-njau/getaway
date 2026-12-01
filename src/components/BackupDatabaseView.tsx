@@ -77,6 +77,7 @@ export const BackupDatabaseView: React.FC<BackupDatabaseViewProps> = ({
   // Modal / Feedback states
   const [showRestoreModal, setShowRestoreModal] = useState<boolean>(false);
   const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
   const [isRestoring, setIsRestoring] = useState<boolean>(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -138,14 +139,16 @@ export const BackupDatabaseView: React.FC<BackupDatabaseViewProps> = ({
     setTimeout(() => setClockInNotice(null), 3500);
   };
 
-  // Helper to build realistic SQL backup string
+  // Helper to build SQL backup string with full single-quote escaping
+  const sqlEscape = (val: unknown): string => String(val ?? '').replace(/'/g, "''").replace(/\0/g, '');
+
   const generateSqlContent = () => {
     const now = new Date();
     const safeTenantId = tenant.id.replace(/[^a-z0-9_]/gi, '_');
     return `-- ====================================================================
--- DATABASE BACKUP: ${tenant.firmName}
+-- DATABASE BACKUP: ${sqlEscape(tenant.firmName)}
 -- Date Generated: ${now.toISOString()}
--- Tenant ID: ${tenant.id}
+-- Tenant ID: ${sqlEscape(tenant.id)}
 -- Application: CityCloud LawFirm Enterprise System
 -- ====================================================================
 
@@ -164,7 +167,7 @@ CREATE TABLE IF NOT EXISTS firm_profile (
 );
 
 INSERT INTO firm_profile (tenant_id, firm_name, state_jurisdiction, bar_number, tax_id)
-VALUES ('${tenant.id}', '${tenant.firmName.replace(/'/g, "''")}', '${tenant.settings.stateJurisdiction}', '${tenant.settings.barRegistrationNumber}', '${tenant.settings.federalTaxId}')
+VALUES ('${sqlEscape(tenant.id)}', '${sqlEscape(tenant.firmName)}', '${sqlEscape(tenant.settings.stateJurisdiction)}', '${sqlEscape(tenant.settings.barRegistrationNumber)}', '${sqlEscape(tenant.settings.federalTaxId)}')
 ON CONFLICT (tenant_id) DO UPDATE SET firm_name = EXCLUDED.firm_name;
 
 -- Matters
@@ -181,7 +184,7 @@ CREATE TABLE IF NOT EXISTS matters (
 ${matters
   .map(
     (m) =>
-      `INSERT INTO matters (id, matter_number, title, client_name, practice_area, status, unbilled_wip) VALUES ('${m.id}', '${m.matterNumber}', '${m.title.replace(/'/g, "''")}', '${m.clientName.replace(/'/g, "''")}', '${m.practiceArea}', '${m.status}', ${m.unbilledWIP || 0}) ON CONFLICT (id) DO NOTHING;`
+      `INSERT INTO matters (id, matter_number, title, client_name, practice_area, status, unbilled_wip) VALUES ('${sqlEscape(m.id)}', '${sqlEscape(m.matterNumber)}', '${sqlEscape(m.title)}', '${sqlEscape(m.clientName)}', '${sqlEscape(m.practiceArea)}', '${sqlEscape(m.status)}', ${Number(m.unbilledWIP) || 0}) ON CONFLICT (id) DO NOTHING;`
   )
   .join('\n')}
 
@@ -200,7 +203,7 @@ CREATE TABLE IF NOT EXISTS trust_transactions (
 ${transactions
   .map(
     (t) =>
-      `INSERT INTO trust_transactions (id, matter_id, matter_number, client_name, date, amount, type, reference_number) VALUES ('${t.id}', '${t.matterId}', '${t.matterNumber}', '${t.clientName.replace(/'/g, "''")}', '${t.date}', ${t.amount}, '${t.type}', '${t.referenceNumber}') ON CONFLICT (id) DO NOTHING;`
+      `INSERT INTO trust_transactions (id, matter_id, matter_number, client_name, date, amount, type, reference_number) VALUES ('${sqlEscape(t.id)}', '${sqlEscape(t.matterId)}', '${sqlEscape(t.matterNumber)}', '${sqlEscape(t.clientName)}', '${sqlEscape(t.date)}', ${Number(t.amount) || 0}, '${sqlEscape(t.type)}', '${sqlEscape(t.referenceNumber)}') ON CONFLICT (id) DO NOTHING;`
   )
   .join('\n')}
 
@@ -218,7 +221,7 @@ CREATE TABLE IF NOT EXISTS time_entries (
 ${timeEntries
   .map(
     (te) =>
-      `INSERT INTO time_entries (id, matter_id, hours, rate, amount, description, status) VALUES ('${te.id}', '${te.matterId}', ${te.billableHours}, ${te.hourlyRate}, ${te.amount}, '${te.description.replace(/'/g, "''")}', '${te.status}') ON CONFLICT (id) DO NOTHING;`
+      `INSERT INTO time_entries (id, matter_id, hours, rate, amount, description, status) VALUES ('${sqlEscape(te.id)}', '${sqlEscape(te.matterId)}', ${Number(te.billableHours) || 0}, ${Number(te.hourlyRate) || 0}, ${Number(te.amount) || 0}, '${sqlEscape(te.description)}', '${sqlEscape(te.status)}') ON CONFLICT (id) DO NOTHING;`
   )
   .join('\n')}
 
@@ -304,8 +307,9 @@ COMMIT;
   // Restore Database execution
   const handleExecuteRestore = (e: React.FormEvent) => {
     e.preventDefault();
+    setRestoreError(null);
     if (!restoreFile) {
-      alert('Please select a valid SQL or backup file to restore.');
+      setRestoreError('Please select a valid SQL or backup file to restore.');
       return;
     }
 
@@ -681,11 +685,19 @@ COMMIT;
                   onChange={(e) => {
                     if (e.target.files && e.target.files[0]) {
                       setRestoreFile(e.target.files[0]);
+                      setRestoreError(null);
                     }
                   }}
                   className="w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-sm file:border-0 file:text-xs file:font-semibold file:bg-[#3c8dbc] file:text-white hover:file:bg-[#367fa9] cursor-pointer"
                 />
               </div>
+
+              {restoreError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-sm flex items-center space-x-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{restoreError}</span>
+                </div>
+              )}
 
               {restoreFile && (
                 <div className="p-3 bg-slate-50 border border-slate-200 rounded-sm space-y-1">

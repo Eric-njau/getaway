@@ -1,13 +1,19 @@
-import {StrictMode} from 'react';
-import {createRoot} from 'react-dom/client';
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import { LanguageProvider } from './context/LanguageContext';
+import { FirebaseProvider } from './context/FirebaseContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LanguageProvider>
-      <App />
-    </LanguageProvider>
-  </StrictMode>,
+    <ErrorBoundary>
+      <FirebaseProvider>
+        <LanguageProvider>
+          <App />
+        </LanguageProvider>
+      </FirebaseProvider>
+    </ErrorBoundary>
+  </StrictMode>
 );

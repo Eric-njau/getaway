@@ -30,6 +30,9 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
   );
   const [title, setTitle] = useState('');
   const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState(
+    currentUser.role === 'Client' ? currentUser.email || '' : ''
+  );
   const [clientIdNumber, setClientIdNumber] = useState('EIN-84-991024');
   const [clientPhone, setClientPhone] = useState('(212) 555-0199');
   const [practiceArea, setPracticeArea] = useState<string>('Commercial Litigation');
@@ -55,6 +58,7 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
       practiceArea,
       clientId: `cli_${Date.now()}`,
       clientName,
+      clientEmail: clientEmail.trim().toLowerCase() || undefined,
       status: 'Active',
       conflictStatus: 'Cleared',
       conflictClearedBy: `${currentUser.name} (${currentUser.role})`,
@@ -231,16 +235,32 @@ export const NewMatterModal: React.FC<NewMatterModalProps> = ({
             </div>
           </div>
 
-          <div>
-            <label className="block text-slate-700 mb-1 font-semibold">
-              Initial Client Trust Retainer Deposit ($ USD)
-            </label>
-            <input
-              type="number"
-              value={initialRetainer}
-              onChange={(e) => setInitialRetainer(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-bold"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-700 mb-1 font-semibold">
+                Client Portal Email (Isolates Client View)
+              </label>
+              <input
+                type="email"
+                placeholder="client@company.com (optional)"
+                value={clientEmail}
+                onChange={(e) => setClientEmail(e.target.value)}
+                disabled={currentUser.role === 'Client'}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-xs disabled:opacity-70"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-700 mb-1 font-semibold">
+                Initial Client Trust Retainer Deposit ($ USD)
+              </label>
+              <input
+                type="number"
+                value={initialRetainer}
+                onChange={(e) => setInitialRetainer(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 font-mono font-bold"
+              />
+            </div>
           </div>
 
           <div className="pt-3 border-t border-slate-100 flex justify-end space-x-2">
